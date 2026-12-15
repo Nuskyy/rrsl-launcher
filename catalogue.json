@@ -205,6 +205,18 @@
       "badge": "Ig",
       "couleur": "#7C3AED",
       "icone": "https://www.google.com/s2/favicons?sz=128&domain=imageglass.org"
+    },
+    {
+      "nom": "Steam",
+      "detection": "Steam",
+      "source": "direct",
+      "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
+      "type": "exe",
+      "arguments": "/S",
+      "winget": "Valve.Steam",
+      "badge": "St",
+      "couleur": "#1B2838",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=steampowered.com"
     }
   ]
 }
