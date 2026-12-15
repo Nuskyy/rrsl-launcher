@@ -26,6 +26,21 @@
       "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/google-chrome.png"
     },
     {
+      "nom": "Vivaldi",
+      "detection": "Vivaldi",
+      "source": "page",
+      "page": "https://vivaldi.com/download/",
+      "lien_commence_par": "https://downloads.vivaldi.com/stable/Vivaldi.",
+      "lien_finit_par": ".x64.exe",
+      "url": "https://downloads.vivaldi.com/stable/Vivaldi.8.3.4191.57.x64.exe",
+      "type": "exe",
+      "arguments": "--vivaldi-silent --do-not-launch-chrome --system-level",
+      "winget": "Vivaldi.Vivaldi",
+      "badge": "Vi",
+      "couleur": "#EF3939",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=vivaldi.com"
+    },
+    {
       "nom": "VLC media player",
       "detection": "VLC media player",
       "source": "vlc",
