@@ -6,8 +6,7 @@ Launcher Windows (exécutable administrateur) pour préparer un poste en un clic
 2. **Installer** les logiciels cochés, téléchargés chez l'éditeur avec vérification de la signature :
    Firefox (avec uBlock Origin), Chrome, VLC, 7-Zip, Acrobat Reader, LibreOffice, Thunderbird,
    ESET NOD32, Adobe Creative Cloud, Okular, OpenVPN GUI, OpenVPN Connect, NAPS2, ImageGlass.
-3. **Support à distance** : télécharge et installe l'outil ASMI depuis startcontrol.com/asmifrance avec le code à 9 chiffres.
-4. **Windows Update** lancé en parallèle, au premier plan.
+3. **Windows Update** lancé en parallèle, au premier plan.
 
 ## Mise à jour automatique
 

@@ -2,7 +2,8 @@
  * Launcher - un seul écran :
  *   1. cocher les logiciels installés à désinstaller
  *   2. cocher les logiciels à installer
- *   3. GO : désinstallation silencieuse puis installation silencieuse.
+ *   3. GO : désinstallation silencieuse puis installation silencieuse,
+ *      Windows Update en parallèle si demandé.
  * Win32 natif, sans dépendance. Droits administrateur demandés par le manifeste.
  * Les installeurs sont téléchargés directement chez l'éditeur (signature vérifiée) ;
  * winget n'est utilisé qu'en secours s'il est présent.
@@ -33,8 +34,6 @@
 #define IDC_LIST_PKGS  104
 #define IDC_GO         105
 #define IDC_PROGRESS   106
-#define IDC_PINCODE        107
-#define IDC_SUPPORT    108
 #define IDC_WU         109
 
 #define WM_STATUS     (WM_APP + 1)   /* lParam = WCHAR* à libérer             */
@@ -151,28 +150,22 @@ typedef struct {
     UItem *u;
     int    nI;
     int    idx[PKG_COUNT];
-    WCHAR  pin[16];      /* code de support à 9 chiffres, vide si aucun */
 } GoJob;
 
-#define SUPPORT_HOST L"startcontrol.com"
-#define SUPPORT_PATH L"/direct_link.php?Lang=fr&ucode=asmifrance"
-#define SUPPORT_PAGE L"https://startcontrol.com/asmifrance"
-#define USER_AGENT   L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
 static HINSTANCE g_hInst;
 static HWND  g_hMain;
 static HWND  g_hApps, g_hSearch, g_hRefresh;
 static HWND  g_hPkgs, g_hGo;
-static HWND  g_hPin, g_hSupport, g_hWU;
+static HWND  g_hWU;
 static WCHAR g_status[256];
 static int   g_progPos, g_progMax;
 static RECT  g_rcFooter;
 typedef struct { int x, y, w; int num; const WCHAR *title; int count; const WCHAR *pill; } Section;
-static Section g_sec[4] = {
+static Section g_sec[3] = {
     { 0, 0, 0, 1, L"Logiciels à désinstaller", 0, NULL },
     { 0, 0, 0, 2, L"Logiciels à installer", 0, NULL },
-    { 0, 0, 0, 3, L"Support à distance", -1, L"startcontrol.com" },
-    { 0, 0, 0, 4, L"Mises à jour Windows", -1, NULL },
+    { 0, 0, 0, 3, L"Mises à jour Windows", -1, NULL },
 };
 static void BuildAppImages(void);
 static BOOL  g_pendingWU = FALSE;
@@ -428,8 +421,6 @@ static void UpdateLabels(void)
     EnableWindow(g_hRefresh, !g_busy);
     EnableWindow(g_hApps, !g_busy);
     EnableWindow(g_hPkgs, !g_busy);
-    EnableWindow(g_hPin, !g_busy);
-    EnableWindow(g_hSupport, !g_busy);
     EnableWindow(g_hWU, !g_busy);
     InvalidateRect(g_hMain, NULL, FALSE);
 }
@@ -1149,40 +1140,7 @@ static BOOL InstallWinget(int i, Pkg *p)
     return code == 0 || code == WINGET_ALREADY_INSTALLED;
 }
 
-/* ---- outil de support à distance (startcontrol.com) ------------------ */
-
-static void SafeFileName(const WCHAR *in, WCHAR *out, int cch)
-{
-    int n = 0;
-    for (; *in && n < cch - 6; in++) {
-        WCHAR c = *in;
-        if ((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') ||
-            c == L'.' || c == L'_' || c == L'-')
-            out[n++] = c;
-    }
-    out[n] = 0;
-    while (n > 0 && out[0] == L'.') { memmove(out, out + 1, (size_t)n * sizeof(WCHAR)); n--; }
-    if (n == 0) lstrcpynW(out, L"AssistanceASMI", cch);
-    if (lstrcmpiW(PathFindExtensionW(out), L".exe") != 0) StrCatBuffW(out, L".exe", cch);
-}
-
-/* Cherche une adresse http(s)://....exe dans un texte (page HTML de redirection) */
-static BOOL FindExeUrl(const char *txt, char *out, int cap)
-{
-    for (const char *p = strstr(txt, ".exe"); p; p = strstr(p + 1, ".exe")) {
-        const char *b = p;
-        while (b > txt && b[-1] != '"' && b[-1] != '\'' && b[-1] != ' ' && b[-1] != '=' &&
-               b[-1] != '(' && b[-1] != '>' && b[-1] != '\n')
-            b--;
-        if (strncmp(b, "https://", 8) != 0 && strncmp(b, "http://", 7) != 0) continue;
-        int len = (int)(p + 4 - b);
-        if (len >= cap) continue;
-        memcpy(out, b, (size_t)len);
-        out[len] = 0;
-        return TRUE;
-    }
-    return FALSE;
-}
+/* ---- fichiers ------------------------------------------------------- */
 
 static BOOL WriteFileAll(const WCHAR *path, const BYTE *data, DWORD size)
 {
@@ -1204,161 +1162,6 @@ static BOOL FileStartsWithMZ(const WCHAR *path)
     ReadFile(h, b, 2, &rd, NULL);
     CloseHandle(h);
     return rd == 2 && b[0] == 'M' && b[1] == 'Z';
-}
-
-/*
- * Envoie le code au portail comme le fait le formulaire de la page
- * (POST conn_op=0&pincode=...) et récupère le programme renvoyé.
- */
-static BOOL FetchSupportTool(const WCHAR *pin, WCHAR *outPath, WCHAR *err, int errCch)
-{
-    HINTERNET hNet = NULL, hCon = NULL, hReq = NULL;
-    BYTE *data = NULL;
-    DWORD size = 0, cap = 0, status = 0, len;
-    WCHAR name[MAX_PATH] = L"";
-    char body[64];
-    BOOL ok = FALSE;
-    int n = 0;
-
-    n = wnsprintfA(body, 64, "conn_op=0&pincode=");
-    for (const WCHAR *p = pin; *p && n < 60; p++) body[n++] = (char)*p;
-    body[n] = 0;
-
-    hNet = InternetOpenW(USER_AGENT, INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
-    if (hNet) hCon = InternetConnectW(hNet, SUPPORT_HOST, INTERNET_DEFAULT_HTTPS_PORT, NULL, NULL,
-                                      INTERNET_SERVICE_HTTP, 0, 0);
-    if (hCon) hReq = HttpOpenRequestW(hCon, L"POST", SUPPORT_PATH, NULL, SUPPORT_PAGE, NULL,
-                                      INTERNET_FLAG_SECURE | INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE |
-                                      INTERNET_FLAG_NO_UI | INTERNET_FLAG_KEEP_CONNECTION, 0);
-    if (!hReq ||
-        !HttpSendRequestW(hReq, L"Content-Type: application/x-www-form-urlencoded\r\n", (DWORD)-1,
-                          body, (DWORD)strlen(body))) {
-        wnsprintfW(err, errCch, L"connexion au site impossible (erreur %u)", (unsigned)GetLastError());
-        goto done;
-    }
-
-    len = sizeof(status);
-    HttpQueryInfoW(hReq, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, &status, &len, NULL);
-    if (status != 200) {
-        wnsprintfW(err, errCch, L"le site a répondu %u", (unsigned)status);
-        goto done;
-    }
-
-    /* nom du fichier : Content-Disposition, sinon fin de l'adresse finale */
-    {
-        WCHAR cd[512];
-        len = sizeof(cd);
-        if (HttpQueryInfoW(hReq, HTTP_QUERY_CONTENT_DISPOSITION, cd, &len, NULL)) {
-            WCHAR *f = StrStrIW(cd, L"filename=");
-            if (f) {
-                f += 9;
-                if (*f == L'"') f++;
-                WCHAR *e = f;
-                while (*e && *e != L'"' && *e != L';') e++;
-                *e = 0;
-                SafeFileName(PathFindFileNameW(f), name, MAX_PATH);
-            }
-        }
-        if (!name[0]) {
-            WCHAR url[2048];
-            len = sizeof(url);
-            if (InternetQueryOptionW(hReq, INTERNET_OPTION_URL, url, &len)) {
-                WCHAR *q = wcschr(url, L'?');
-                if (q) *q = 0;
-                if (!lstrcmpiW(PathFindExtensionW(url), L".exe"))
-                    SafeFileName(PathFindFileNameW(url), name, MAX_PATH);
-            }
-        }
-        if (!name[0]) lstrcpynW(name, L"AssistanceASMI.exe", MAX_PATH);
-    }
-
-    for (;;) {
-        DWORD rd = 0;
-        if (cap - size < 65536) {
-            DWORD ncap = cap ? cap * 2 : 1 << 20;
-            BYTE *p;
-            if (ncap > 300u * 1024 * 1024) { lstrcpynW(err, L"fichier trop volumineux", errCch); goto done; }
-            p = (BYTE *)realloc(data, ncap + 1);
-            if (!p) { lstrcpynW(err, L"mémoire insuffisante", errCch); goto done; }
-            data = p;
-            cap = ncap;
-        }
-        if (!InternetReadFile(hReq, data + size, cap - size, &rd)) {
-            wnsprintfW(err, errCch, L"téléchargement interrompu (erreur %u)", (unsigned)GetLastError());
-            goto done;
-        }
-        if (rd == 0) break;
-        size += rd;
-    }
-
-    CreateDirectoryW(g_tmpDir, NULL);
-    wnsprintfW(outPath, MAX_PATH, L"%s\\%s", g_tmpDir, name);
-
-    if (size > 1024 && data[0] == 'M' && data[1] == 'Z') {
-        ok = WriteFileAll(outPath, data, size);
-        if (!ok) lstrcpynW(err, L"impossible d'enregistrer le fichier", errCch);
-    } else {
-        /* page HTML : chercher un lien direct vers le programme */
-        char link[2048];
-        data[size] = 0;
-        if (FindExeUrl((const char *)data, link, sizeof(link))) {
-            WCHAR wlink[2048], *q;
-            MultiByteToWideChar(CP_UTF8, 0, link, -1, wlink, 2048);
-            lstrcpynW(name, wlink, MAX_PATH);
-            q = wcschr(name, L'?');
-            if (q) *q = 0;
-            SafeFileName(PathFindFileNameW(name), name, MAX_PATH);
-            wnsprintfW(outPath, MAX_PATH, L"%s\\%s", g_tmpDir, name);
-            ok = Download(wlink, outPath) && FileStartsWithMZ(outPath);
-        }
-        if (!ok) lstrcpynW(err, L"code invalide ou expiré (le site n'a pas renvoyé de programme)", errCch);
-    }
-
-done:
-    free(data);
-    if (hReq) InternetCloseHandle(hReq);
-    if (hCon) InternetCloseHandle(hCon);
-    if (hNet) InternetCloseHandle(hNet);
-    return ok;
-}
-
-static BOOL RunSupportTool(const WCHAR *pin, WCHAR *err, int errCch)
-{
-    WCHAR path[MAX_PATH], cmd[MAX_PATH + 16];
-    STARTUPINFOW si;
-    PROCESS_INFORMATION pi;
-    DWORD code = 0, w;
-
-    if (!FetchSupportTool(pin, path, err, errCch)) return FALSE;
-    if (!VerifySignature(path)) {
-        lstrcpynW(err, L"signature du fichier invalide, lancement annulé", errCch);
-        DeleteFileW(path);
-        return FALSE;
-    }
-    /* installeur NSIS : /S = silencieux, sans la question de langue */
-    wnsprintfW(cmd, MAX_PATH + 16, L"\"%s\" /S", path);
-    ZeroMemory(&si, sizeof(si));
-    si.cb = sizeof(si);
-    if (!CreateProcessW(NULL, cmd, NULL, NULL, FALSE, 0, NULL, g_tmpDir, &si, &pi)) {
-        wnsprintfW(err, errCch, L"lancement impossible (erreur %u)", (unsigned)GetLastError());
-        return FALSE;
-    }
-    CloseHandle(pi.hThread);
-
-    /* on attend la fin de l'installeur lui-même (pas l'outil qu'il démarre) */
-    w = WaitForSingleObject(pi.hProcess, 10 * 60 * 1000);
-    if (w == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, &code);
-    CloseHandle(pi.hProcess);
-
-    if (w != WAIT_OBJECT_0) {
-        lstrcpynW(err, L"l'installation est toujours en cours après 10 minutes", errCch);
-        return FALSE;
-    }
-    if (code != 0) {
-        wnsprintfW(err, errCch, L"l'installeur a renvoyé le code %u", (unsigned)code);
-        return FALSE;
-    }
-    return TRUE;
 }
 
 static void LaunchWindowsUpdate(void)
@@ -1573,23 +1376,11 @@ static void AddLine(WCHAR *sum, const WCHAR *mark, const WCHAR *name, const WCHA
 static DWORD WINAPI GoThread(LPVOID param)
 {
     GoJob *job = (GoJob *)param;
-    int step = 0, total = job->nU + job->nI + (job->pin[0] ? 1 : 0);
+    int step = 0, total = job->nU + job->nI;
     int okU = 0, okI = 0;
     WCHAR *sum = (WCHAR *)calloc(8192, sizeof(WCHAR));
 
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
-
-    if (job->pin[0]) {
-        WCHAR err[200] = L"";
-        PostStatusF(L"Téléchargement et installation de l'outil de support… %s(%d/%d)", L"", step + 1, total);
-        BOOL ok = RunSupportTool(job->pin, err, 200);
-        if (sum) {
-            StrCatBuffW(sum, L"Support à distance :\n", 8192);
-            AddLine(sum, ok ? L"✔" : L"✘", L"Outil de support ASMI", ok ? L"installé" : err);
-            if (job->nU || job->nI) StrCatBuffW(sum, L"\n", 8192);
-        }
-        PostMessageW(g_hMain, WM_PROGRESS, (WPARAM)++step, 0);
-    }
 
     if (sum && job->nU) StrCatBuffW(sum, L"Désinstallation :\n", 8192);
     for (int k = 0; k < job->nU; k++) {
@@ -1666,24 +1457,9 @@ static DWORD WINAPI GoThread(LPVOID param)
 /* Action GO                                                           */
 /* ------------------------------------------------------------------ */
 
-/* Code saisi : 9 chiffres (espaces tolérés). FALSE si la case contient autre chose. */
-static BOOL ReadPin(WCHAR *pin, BOOL *empty)
-{
-    WCHAR raw[32];
-    int n = 0;
-    GetWindowTextW(g_hPin, raw, 32);
-    for (WCHAR *p = raw; *p; p++) {
-        if (*p >= L'0' && *p <= L'9') { if (n < 15) pin[n++] = *p; }
-        else if (*p != L' ' && *p != L'-') { pin[0] = 0; *empty = FALSE; return FALSE; }
-    }
-    pin[n] = 0;
-    *empty = (n == 0);
-    return n == 0 || n == 9;
-}
-
 static void StartJob(GoJob *job, BOOL wu)
 {
-    g_progMax = job->nU + job->nI + (job->pin[0] ? 1 : 0);
+    g_progMax = job->nU + job->nI;
     g_progPos = 0;
     g_pendingWU = wu;
     g_busy = TRUE;
@@ -1706,57 +1482,20 @@ static void StartJob(GoJob *job, BOOL wu)
     }
 }
 
-static BOOL CheckPin(WCHAR *pin, BOOL *empty)
-{
-    if (ReadPin(pin, empty)) return TRUE;
-    MessageBoxW(g_hMain, L"Le code de support doit comporter exactement 9 chiffres (ex. 123 456 789).",
-                L"Code de support", MB_ICONWARNING);
-    SetFocus(g_hPin);
-    return FALSE;
-}
-
-/* Bouton « Lancer maintenant » du support à distance */
-static void DoSupportNow(void)
-{
-    WCHAR pin[16];
-    BOOL empty;
-    if (g_busy) return;
-    if (!CheckPin(pin, &empty)) return;
-    if (empty) {
-        MessageBoxW(g_hMain, L"Saisissez le code à 9 chiffres communiqué par le technicien.",
-                    L"Code de support", MB_ICONINFORMATION);
-        SetFocus(g_hPin);
-        return;
-    }
-    GoJob *job = (GoJob *)calloc(1, sizeof(GoJob));
-    if (!job) return;
-    lstrcpynW(job->pin, pin, 16);
-    StartJob(job, FALSE);
-}
-
 static void DoGo(void)
 {
     int nU = CountChecked(), nI = CountPkgs();
     BOOL wu = SendMessageW(g_hWU, BM_GETCHECK, 0, 0) == BST_CHECKED;
-    WCHAR pin[16];
-    BOOL noPin;
 
     if (g_busy) return;
-    if (!CheckPin(pin, &noPin)) return;
-    if (nU == 0 && nI == 0 && noPin && !wu) {
-        MessageBoxW(g_hMain, L"Rien à faire : cochez des logiciels, saisissez un code de support "
-                             L"ou cochez les mises à jour Windows.", L"RRSL Launcher", MB_ICONINFORMATION);
+    if (nU == 0 && nI == 0 && !wu) {
+        MessageBoxW(g_hMain, L"Rien à faire : cochez des logiciels ou les mises à jour Windows.",
+                    L"RRSL Launcher", MB_ICONINFORMATION);
         return;
     }
 
     WCHAR msg[4096] = L"";
     int listed = 0;
-    if (!noPin) {
-        WCHAR t[128];
-        wnsprintfW(t, 128, L"Support à distance :\n   •  télécharger et lancer l'outil (code %.3s %.3s %.3s)\n\n",
-                   pin, pin + 3, pin + 6);
-        StrCatBuffW(msg, t, 4096);
-    }
     if (nU) {
         WCHAR t[64];
         wnsprintfW(t, 64, L"Désinstaller (%d) :\n", nU);
@@ -1790,7 +1529,7 @@ static void DoGo(void)
     if (MessageBoxW(g_hMain, msg, L"GO — confirmation", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON1) != IDYES)
         return;
 
-    if (nU == 0 && nI == 0 && noPin) {   /* seulement les mises à jour Windows */
+    if (nU == 0 && nI == 0) {   /* seulement les mises à jour Windows */
         LaunchWindowsUpdate();
         SetStatus(L"Windows Update ouvert, recherche des mises à jour lancée");
         return;
@@ -1798,7 +1537,6 @@ static void DoGo(void)
 
     GoJob *job = (GoJob *)calloc(1, sizeof(GoJob));
     if (!job) return;
-    if (!noPin) lstrcpynW(job->pin, pin, 16);
     if (nU) {
         job->u = (UItem *)calloc((size_t)nU, sizeof(UItem));
         if (!job->u) { free(job); return; }
@@ -1876,9 +1614,9 @@ static HBRUSH     g_brCard, g_brField;
 static HICON      g_appIcon;
 static HIMAGELIST g_ilApps, g_ilPkgs;
 static WCHAR      g_computer[64];
-static RECT       g_rcLeft, g_rcRight, g_rcSearchField, g_rcPinField, g_rcPinCap;
-static int        g_div[2];
-static BOOL       g_focusSearch, g_focusPin;
+static RECT       g_rcLeft, g_rcRight, g_rcSearchField;
+static int        g_div[1];
+static BOOL       g_focusSearch;
 static int        g_headH;
 
 static void PathRound(GpPath *p, float x, float y, float w, float h, float r)
@@ -2125,7 +1863,7 @@ static void DrawButton(const DRAWITEMSTRUCT *d)
     BOOL dis = (d->itemState & ODS_DISABLED) != 0;
     BOOL down = (d->itemState & ODS_SELECTED) != 0;
     BOOL hover = GetPropW(d->hwndItem, L"hover") != NULL;
-    BOOL go = d->hwndItem == g_hGo, blue = d->hwndItem == g_hSupport;
+    BOOL go = d->hwndItem == g_hGo, blue = FALSE;
     COLORREF bg = go ? COL_BG : COL_CARD, fill, text, bd = 0;
     BOOL border = FALSE;
     const WCHAR *glyph = NULL;
@@ -2295,7 +2033,7 @@ static void Paint(HDC hdc)
     RECT t1 = { m + iconSz + S(14), S(14), rc.right / 2, S(14) + S(32) };
     Text(dc, g_fTitle, RGB(255, 255, 255), L"RRSL Launcher", &t1, DT_SINGLELINE | DT_VCENTER | DT_LEFT);
     RECT t2 = { t1.left, t1.bottom, rc.right / 2 + S(100), t1.bottom + S(20) };
-    Text(dc, g_fSub, RGB(191, 219, 254), L"Logiciels  ·  Support à distance  ·  Mises à jour Windows", &t2,
+    Text(dc, g_fSub, RGB(191, 219, 254), L"Désinstallation  ·  Installation  ·  Mises à jour Windows", &t2,
          DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS);
 
     /* pastille administrateur + nom du poste */
@@ -2326,9 +2064,8 @@ static void Paint(HDC hdc)
 
         /* champs de saisie */
         FillRound(g, &g_rcSearchField, (float)S(8), COL_FIELD, TRUE, g_focusSearch ? COL_ACCENT : COL_FIELD_BD);
-        FillRound(g, &g_rcPinField, (float)S(8), COL_FIELD, TRUE, g_focusPin ? COL_ACCENT : COL_FIELD_BD);
 
-        for (int k = 0; k < 4; k++) DrawSection(dc, g, &g_sec[k], TRUE);
+        for (int k = 0; k < 3; k++) DrawSection(dc, g, &g_sec[k], TRUE);
 
         /* barre de progression */
         RECT track = { g_rcFooter.left, g_rcFooter.bottom - S(12), g_rcFooter.right, g_rcFooter.bottom - S(4) };
@@ -2348,18 +2085,16 @@ static void Paint(HDC hdc)
     Text(dc, g_fSmall, RGB(255, 255, 255), adm, &at, DT_SINGLELINE | DT_VCENTER | DT_LEFT);
     Text(dc, g_fSmall, RGB(191, 219, 254), pc, &pcr, DT_SINGLELINE | DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS);
 
-    for (int k = 0; k < 4; k++) DrawSection(dc, g, &g_sec[k], FALSE);
+    for (int k = 0; k < 3; k++) DrawSection(dc, g, &g_sec[k], FALSE);
 
     /* loupe dans le champ de recherche */
     RECT lr = { g_rcSearchField.left + S(10), g_rcSearchField.top, g_rcSearchField.left + S(34), g_rcSearchField.bottom };
     Text(dc, g_fIcon, COL_TEXT2, L"\uE721", &lr, DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 
-    Text(dc, g_fSmall, COL_TEXT2, L"Code à 9 chiffres communiqué par le technicien", &g_rcPinCap,
-         DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS);
 
     /* séparateurs dans la carte de droite */
     br = CreateSolidBrush(COL_BORDER);
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < 1; k++) {
         RECT ln = { g_rcRight.left + S(18), g_div[k], g_rcRight.right - S(18), g_div[k] + 1 };
         FillRect(dc, &ln, br);
     }
@@ -2429,23 +2164,12 @@ static void Layout(void)
         ListView_SetColumnWidth(g_hApps, 0, nameW);
     }
 
-    /* droite : sections 3 et 4 calées en bas, la liste des logiciels prend le reste */
+    /* droite : section 3 calée en bas, la liste des logiciels prend le reste */
     int rx = g_rcRight.left + p, rw = g_rcRight.right - g_rcRight.left - 2 * p;
     int bottom = g_rcRight.bottom - p;
-    int pinH = S(42), peh = S(28);
 
     y = bottom - S(24);
     MoveWindow(g_hWU, rx, y, rw, S(24), TRUE);
-    y -= S(12) + S(26);
-    PlaceSection(3, rx, y, rw);
-    y -= S(18);
-    g_div[1] = y;
-    y -= S(18) + pinH;
-    SetRect(&g_rcPinField, rx, y, rx + S(200), y + pinH);
-    MoveWindow(g_hPin, rx + S(10), y + (pinH - peh) / 2, S(180), peh, TRUE);
-    MoveWindow(g_hSupport, rx + S(212), y, rw - S(212), pinH, TRUE);
-    y -= S(4) + S(18);
-    SetRect(&g_rcPinCap, rx, y, rx + rw, y + S(18));
     y -= S(12) + S(26);
     PlaceSection(2, rx, y, rw);
     y -= S(18);
@@ -2553,11 +2277,6 @@ static void CreateUi(void)
         ListView_InsertItem(g_hPkgs, &it);
     }
 
-    g_hPin = Ctl(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL | ES_CENTER, 0, IDC_PINCODE);
-    SendMessageW(g_hPin, EM_SETLIMITTEXT, 11, 0);
-    SendMessageW(g_hPin, EM_SETCUEBANNER, TRUE, (LPARAM)L"123 456 789");
-    g_hSupport = MkButton(L"Télécharger et installer", IDC_SUPPORT);
-
     g_hWU = Ctl(L"BUTTON", L"Lancer Windows Update en parallèle (fenêtre au premier plan)",
                 WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_WU);
 
@@ -2565,7 +2284,6 @@ static void CreateUi(void)
 
     for (HWND h = GetWindow(g_hMain, GW_CHILD); h; h = GetWindow(h, GW_HWNDNEXT))
         SendMessageW(h, WM_SETFONT, (WPARAM)g_fBody, TRUE);
-    SendMessageW(g_hPin, WM_SETFONT, (WPARAM)g_fPin, TRUE);
 
     BuildPkgImages();
     Layout();
@@ -2574,10 +2292,9 @@ static void CreateUi(void)
 
 static void TryApplyUpdate(BOOL force)
 {
-    WCHAR pin[32], st[200];
+    WCHAR st[200];
     if (!g_updPending || !g_updPath[0]) return;
-    GetWindowTextW(g_hPin, pin, 32);
-    if (g_busy || (!force && (CountChecked() || CountPkgs() || pin[0]))) {
+    if (g_busy || (!force && (CountChecked() || CountPkgs()))) {
         wnsprintfW(st, 200, L"Nouvelle version %s téléchargée : elle s'installera après l'opération ou à la fermeture",
                    g_updVersion);
         SetStatus(st);
@@ -2631,7 +2348,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     }
 
     case WM_CTLCOLOREDIT:
-        if ((HWND)lp == g_hSearch || (HWND)lp == g_hPin) {
+        if ((HWND)lp == g_hSearch) {
             SetBkColor((HDC)wp, COL_FIELD);
             SetTextColor((HDC)wp, COL_TEXT);
             return (LRESULT)g_brField;
@@ -2639,7 +2356,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         break;
 
     case WM_CTLCOLORSTATIC:
-        if ((HWND)lp == g_hSearch || (HWND)lp == g_hPin) {   /* champs désactivés pendant GO */
+        if ((HWND)lp == g_hSearch) {   /* champ désactivé pendant GO */
             SetBkColor((HDC)wp, COL_FIELD);
             SetTextColor((HDC)wp, COL_TEXT2);
             return (LRESULT)g_brField;
@@ -2652,18 +2369,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         switch (LOWORD(wp)) {
         case IDC_REFRESH: if (!g_busy) RefreshAll(); break;
         case IDC_GO:      DoGo(); break;
-        case IDC_SUPPORT: DoSupportNow(); break;
         case IDC_SEARCH:
             if (HIWORD(wp) == EN_CHANGE) PopulateApps();
             if (HIWORD(wp) == EN_SETFOCUS || HIWORD(wp) == EN_KILLFOCUS) {
                 g_focusSearch = HIWORD(wp) == EN_SETFOCUS;
                 InvalidateRect(hwnd, &g_rcSearchField, FALSE);
-            }
-            break;
-        case IDC_PINCODE:
-            if (HIWORD(wp) == EN_SETFOCUS || HIWORD(wp) == EN_KILLFOCUS) {
-                g_focusPin = HIWORD(wp) == EN_SETFOCUS;
-                InvalidateRect(hwnd, &g_rcPinField, FALSE);
             }
             break;
         }
@@ -2845,10 +2555,6 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR cmdLine, int show)
     while (GetMessageW(&m, NULL, 0, 0) > 0) {
         if (m.message == WM_KEYDOWN && m.wParam == VK_F5 && !g_busy) {
             RefreshAll();
-            continue;
-        }
-        if (m.message == WM_KEYDOWN && m.wParam == VK_RETURN && m.hwnd == g_hPin && !g_busy) {
-            DoSupportNow();
             continue;
         }
         if (IsDialogMessageW(hwnd, &m)) continue;
