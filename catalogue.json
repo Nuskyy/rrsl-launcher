@@ -11,7 +11,8 @@
       "winget": "Mozilla.Firefox",
       "ublock": true,
       "badge": "Fx",
-      "couleur": "#FF7139"
+      "couleur": "#FF7139",
+      "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/firefox.png"
     },
     {
       "nom": "Google Chrome",
@@ -21,7 +22,8 @@
       "type": "msi",
       "winget": "Google.Chrome",
       "badge": "C",
-      "couleur": "#1A73E8"
+      "couleur": "#1A73E8",
+      "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/google-chrome.png"
     },
     {
       "nom": "VLC media player",
@@ -32,7 +34,8 @@
       "arguments": "/L=1036 /S",
       "winget": "VideoLAN.VLC",
       "badge": "V",
-      "couleur": "#FF8800"
+      "couleur": "#FF8800",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=videolan.org"
     },
     {
       "nom": "7-Zip",
@@ -43,7 +46,8 @@
       "arguments": "/S",
       "winget": "7zip.7zip",
       "badge": "7z",
-      "couleur": "#3C3C3C"
+      "couleur": "#3C3C3C",
+      "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/7zip.png"
     },
     {
       "nom": "Adobe Acrobat Reader",
@@ -53,7 +57,8 @@
       "arguments": "/sAll /rs /rps /msi EULA_ACCEPT=YES",
       "winget": "Adobe.Acrobat.Reader.64-bit",
       "badge": "A",
-      "couleur": "#D7282F"
+      "couleur": "#D7282F",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=acrobat.adobe.com"
     },
     {
       "nom": "LibreOffice",
@@ -62,7 +67,8 @@
       "type": "msi",
       "winget": "TheDocumentFoundation.LibreOffice",
       "badge": "L",
-      "couleur": "#18A303"
+      "couleur": "#18A303",
+      "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/libreoffice.png"
     },
     {
       "nom": "Mozilla Thunderbird",
@@ -73,7 +79,8 @@
       "arguments": "/S",
       "winget": "Mozilla.Thunderbird",
       "badge": "T",
-      "couleur": "#0A84FF"
+      "couleur": "#0A84FF",
+      "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/thunderbird.png"
     },
     {
       "nom": "ESET NOD32 Antivirus",
@@ -84,7 +91,8 @@
       "arguments": "--silent --accepteula --language 1036 --msi-property-ehs PRODUCTTYPE=eav",
       "winget": "ESET.Nod32",
       "badge": "E",
-      "couleur": "#0096A0"
+      "couleur": "#0096A0",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=eset.com"
     },
     {
       "nom": "Adobe Creative Cloud",
@@ -101,7 +109,8 @@
       "attendre_les_processus_lances": false,
       "winget": "Adobe.CreativeCloud",
       "badge": "Cc",
-      "couleur": "#DA1F26"
+      "couleur": "#DA1F26",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=creativecloud.adobe.com"
     },
     {
       "nom": "Okular",
@@ -111,7 +120,8 @@
       "arguments": "/S /AllUsers",
       "winget": "KDE.Okular",
       "badge": "O",
-      "couleur": "#1D99F3"
+      "couleur": "#1D99F3",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=okular.kde.org"
     },
     {
       "nom": "OpenVPN GUI",
@@ -120,7 +130,8 @@
       "type": "msi",
       "winget": "OpenVPNTechnologies.OpenVPN",
       "badge": "Ov",
-      "couleur": "#EA7E20"
+      "couleur": "#EA7E20",
+      "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/openvpn.png"
     },
     {
       "nom": "OpenVPN Connect",
@@ -130,7 +141,8 @@
       "type": "msi",
       "winget": "OpenVPNTechnologies.OpenVPNConnect",
       "badge": "Oc",
-      "couleur": "#C2410C"
+      "couleur": "#C2410C",
+      "icone": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/openvpn.png"
     },
     {
       "nom": "NAPS2",
@@ -141,7 +153,8 @@
       "type": "msi",
       "winget": "Cyanfish.NAPS2",
       "badge": "N",
-      "couleur": "#2E7D32"
+      "couleur": "#2E7D32",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=naps2.com"
     },
     {
       "nom": "ImageGlass",
@@ -152,7 +165,8 @@
       "type": "msi",
       "winget": "DuongDieuPhap.ImageGlass",
       "badge": "Ig",
-      "couleur": "#7C3AED"
+      "couleur": "#7C3AED",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=imageglass.org"
     }
   ]
 }

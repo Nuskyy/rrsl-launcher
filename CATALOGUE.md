@@ -32,7 +32,8 @@ valide qu'il a reçue.
 | `type` | `exe`, `msi` ou `zip`. |
 | `arguments` | Options d'installation silencieuse d'un `exe` ou du programme du `zip` (un `msi` est toujours installé avec `/qn`). |
 | `winget` | Identifiant winget, utilisé en secours si le téléchargement direct échoue. |
-| `badge`, `couleur` | Initiales (1 à 3 caractères) et couleur `#RRGGBB` du badge. |
+| `icone` | Logo du logiciel (lien `https://` vers un png, ico…). Téléchargé une fois puis gardé 30 jours sur le poste. Si le logiciel est déjà installé, c'est son icône réelle qui est affichée. |
+| `badge`, `couleur` | Initiales (1 à 3 caractères) et couleur `#RRGGBB` du badge affiché quand il n'y a pas de logo. |
 | `ublock` | `true` : ajoute uBlock Origin (Firefox uniquement). |
 | `executable_du_zip` | Type `zip` : programme à lancer après extraction (ex. `Set-up.exe`). |
 | `attendre_les_processus_lances` | `false` : n'attendre que l'installeur, pas les programmes qu'il démarre. |
@@ -59,7 +60,8 @@ Exemple d'ajout d'un logiciel publié sur GitHub :
   "arguments": "/S",
   "winget": "Notepad++.Notepad++",
   "badge": "N+",
-  "couleur": "#90E59A"
+  "couleur": "#90E59A",
+  "icone": "https://www.google.com/s2/favicons?sz=128&domain=notepad-plus-plus.org"
 }
 ```
 

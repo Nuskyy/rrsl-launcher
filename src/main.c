@@ -89,6 +89,7 @@ typedef struct {
     WCHAR   *ghRepo;        /* source github : propriétaire/dépôt           */
     WCHAR   *page;          /* source page : page où chercher le lien       */
     WCHAR   *exeInZip;      /* type zip : programme à lancer après extraction */
+    WCHAR   *iconUrl;       /* logo du logiciel (png / ico), mis en cache   */
     char    *ghSuffix;      /* source github : fin du nom du fichier        */
     char    *pagePrefix, *pageContains, *pageSuffix;
     int      resolver;
@@ -122,7 +123,8 @@ static const char g_defaultCatalogue[] =
     "      \"winget\": \"Mozilla.Firefox\",\n"
     "      \"ublock\": true,\n"
     "      \"badge\": \"Fx\",\n"
-    "      \"couleur\": \"#FF7139\"\n"
+    "      \"couleur\": \"#FF7139\",\n"
+    "      \"icone\": \"https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/firefox.png\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"Google Chrome\",\n"
@@ -132,7 +134,8 @@ static const char g_defaultCatalogue[] =
     "      \"type\": \"msi\",\n"
     "      \"winget\": \"Google.Chrome\",\n"
     "      \"badge\": \"C\",\n"
-    "      \"couleur\": \"#1A73E8\"\n"
+    "      \"couleur\": \"#1A73E8\",\n"
+    "      \"icone\": \"https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/google-chrome.png\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"VLC media player\",\n"
@@ -143,7 +146,8 @@ static const char g_defaultCatalogue[] =
     "      \"arguments\": \"/L=1036 /S\",\n"
     "      \"winget\": \"VideoLAN.VLC\",\n"
     "      \"badge\": \"V\",\n"
-    "      \"couleur\": \"#FF8800\"\n"
+    "      \"couleur\": \"#FF8800\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=videolan.org\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"7-Zip\",\n"
@@ -154,7 +158,8 @@ static const char g_defaultCatalogue[] =
     "      \"arguments\": \"/S\",\n"
     "      \"winget\": \"7zip.7zip\",\n"
     "      \"badge\": \"7z\",\n"
-    "      \"couleur\": \"#3C3C3C\"\n"
+    "      \"couleur\": \"#3C3C3C\",\n"
+    "      \"icone\": \"https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/7zip.png\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"Adobe Acrobat Reader\",\n"
@@ -164,7 +169,8 @@ static const char g_defaultCatalogue[] =
     "      \"arguments\": \"/sAll /rs /rps /msi EULA_ACCEPT=YES\",\n"
     "      \"winget\": \"Adobe.Acrobat.Reader.64-bit\",\n"
     "      \"badge\": \"A\",\n"
-    "      \"couleur\": \"#D7282F\"\n"
+    "      \"couleur\": \"#D7282F\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=acrobat.adobe.com\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"LibreOffice\",\n"
@@ -173,7 +179,8 @@ static const char g_defaultCatalogue[] =
     "      \"type\": \"msi\",\n"
     "      \"winget\": \"TheDocumentFoundation.LibreOffice\",\n"
     "      \"badge\": \"L\",\n"
-    "      \"couleur\": \"#18A303\"\n"
+    "      \"couleur\": \"#18A303\",\n"
+    "      \"icone\": \"https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/libreoffice.png\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"Mozilla Thunderbird\",\n"
@@ -184,7 +191,8 @@ static const char g_defaultCatalogue[] =
     "      \"arguments\": \"/S\",\n"
     "      \"winget\": \"Mozilla.Thunderbird\",\n"
     "      \"badge\": \"T\",\n"
-    "      \"couleur\": \"#0A84FF\"\n"
+    "      \"couleur\": \"#0A84FF\",\n"
+    "      \"icone\": \"https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/thunderbird.png\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"ESET NOD32 Antivirus\",\n"
@@ -195,7 +203,8 @@ static const char g_defaultCatalogue[] =
     "      \"arguments\": \"--silent --accepteula --language 1036 --msi-property-ehs PRODUCTTYPE=eav\",\n"
     "      \"winget\": \"ESET.Nod32\",\n"
     "      \"badge\": \"E\",\n"
-    "      \"couleur\": \"#0096A0\"\n"
+    "      \"couleur\": \"#0096A0\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=eset.com\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"Adobe Creative Cloud\",\n"
@@ -212,7 +221,8 @@ static const char g_defaultCatalogue[] =
     "      \"attendre_les_processus_lances\": false,\n"
     "      \"winget\": \"Adobe.CreativeCloud\",\n"
     "      \"badge\": \"Cc\",\n"
-    "      \"couleur\": \"#DA1F26\"\n"
+    "      \"couleur\": \"#DA1F26\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=creativecloud.adobe.com\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"Okular\",\n"
@@ -222,7 +232,8 @@ static const char g_defaultCatalogue[] =
     "      \"arguments\": \"/S /AllUsers\",\n"
     "      \"winget\": \"KDE.Okular\",\n"
     "      \"badge\": \"O\",\n"
-    "      \"couleur\": \"#1D99F3\"\n"
+    "      \"couleur\": \"#1D99F3\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=okular.kde.org\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"OpenVPN GUI\",\n"
@@ -231,7 +242,8 @@ static const char g_defaultCatalogue[] =
     "      \"type\": \"msi\",\n"
     "      \"winget\": \"OpenVPNTechnologies.OpenVPN\",\n"
     "      \"badge\": \"Ov\",\n"
-    "      \"couleur\": \"#EA7E20\"\n"
+    "      \"couleur\": \"#EA7E20\",\n"
+    "      \"icone\": \"https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/openvpn.png\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"OpenVPN Connect\",\n"
@@ -241,7 +253,8 @@ static const char g_defaultCatalogue[] =
     "      \"type\": \"msi\",\n"
     "      \"winget\": \"OpenVPNTechnologies.OpenVPNConnect\",\n"
     "      \"badge\": \"Oc\",\n"
-    "      \"couleur\": \"#C2410C\"\n"
+    "      \"couleur\": \"#C2410C\",\n"
+    "      \"icone\": \"https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/openvpn.png\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"NAPS2\",\n"
@@ -252,7 +265,8 @@ static const char g_defaultCatalogue[] =
     "      \"type\": \"msi\",\n"
     "      \"winget\": \"Cyanfish.NAPS2\",\n"
     "      \"badge\": \"N\",\n"
-    "      \"couleur\": \"#2E7D32\"\n"
+    "      \"couleur\": \"#2E7D32\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=naps2.com\"\n"
     "    },\n"
     "    {\n"
     "      \"nom\": \"ImageGlass\",\n"
@@ -263,7 +277,8 @@ static const char g_defaultCatalogue[] =
     "      \"type\": \"msi\",\n"
     "      \"winget\": \"DuongDieuPhap.ImageGlass\",\n"
     "      \"badge\": \"Ig\",\n"
-    "      \"couleur\": \"#7C3AED\"\n"
+    "      \"couleur\": \"#7C3AED\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=imageglass.org\"\n"
     "    }\n"
     "  ]\n"
     "}\n";
@@ -379,7 +394,7 @@ static WCHAR *WDupUtf8(const char *u)
 static void FreePkg(Pkg *p)
 {
     free(p->name); free(p->match); free(p->url); free(p->args); free(p->wingetId);
-    free(p->ghRepo); free(p->page); free(p->exeInZip);
+    free(p->ghRepo); free(p->page); free(p->exeInZip); free(p->iconUrl);
     free(p->ghSuffix); free(p->pagePrefix); free(p->pageContains); free(p->pageSuffix);
     ZeroMemory(p, sizeof(*p));
 }
@@ -400,7 +415,7 @@ static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
     char source[32] = "", type[16] = "exe", color[16] = "", badge[16] = "";
     char nom[256] = "", det[256] = "", url[2048] = "", args[1024] = "", winget[128] = "";
     char depot[128] = "", suffix[128] = "", page[2048] = "", lp[512] = "", lc[256] = "", lf[64] = "";
-    char exe[128] = "";
+    char exe[128] = "", icone[1024] = "";
     BOOL waitKids = TRUE, ublock = FALSE;
 
     *ok = FALSE;
@@ -425,7 +440,7 @@ static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
             TAKE("type", type); TAKE("arguments", args); TAKE("winget", winget); TAKE("depot", depot);
             TAKE("fichier_finit_par", suffix); TAKE("page", page); TAKE("lien_commence_par", lp);
             TAKE("lien_contient", lc); TAKE("lien_finit_par", lf); TAKE("executable_du_zip", exe);
-            TAKE("badge", badge); TAKE("couleur", color);
+            TAKE("badge", badge); TAKE("couleur", color); TAKE("icone", icone);
 #undef TAKE
         } else if (!strncmp(j->p, "true", 4) || !strncmp(j->p, "false", 5)) {
             BOOL b = *j->p == 't';
@@ -468,6 +483,7 @@ static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
     p->ghRepo = depot[0] ? WDupUtf8(depot) : NULL;
     p->page = page[0] ? WDupUtf8(page) : NULL;
     p->exeInZip = exe[0] ? WDupUtf8(exe) : NULL;
+    p->iconUrl = IsHttps(icone) ? WDupUtf8(icone) : NULL;
     p->ghSuffix = suffix[0] ? _strdup(suffix) : NULL;
     p->pagePrefix = lp[0] ? _strdup(lp) : NULL;
     p->pageContains = lc[0] ? _strdup(lc) : NULL;
@@ -564,6 +580,9 @@ static Section g_sec[3] = {
     { 0, 0, 0, 3, L"Mises à jour Windows", -1, NULL },
 };
 static void BuildAppImages(void);
+static void BuildPkgImages(void);
+static BOOL IconCacheFile(const WCHAR *url, WCHAR *out);
+static void StartIconDownload(void);
 static BOOL  g_pendingWU = FALSE;
 static HFONT g_hFont, g_hBold, g_hBig;
 static int   g_dpi = 96;
@@ -913,6 +932,7 @@ static void RefreshAll(void)
     HCURSOR old = SetCursor(LoadCursorW(NULL, IDC_WAIT));
     LoadApps();
     PopulateApps();
+    BuildPkgImages();
     RefreshPkgs();
     SetCursor(old);
 }
@@ -1998,6 +2018,14 @@ int  WINAPI GdipClosePathFigure(GpPath *p);
 int  WINAPI GdipFillPath(GpGraphics *g, GpBrush *b, GpPath *p);
 int  WINAPI GdipDrawPath(GpGraphics *g, GpPen *pen, GpPath *p);
 int  WINAPI GdipFillEllipse(GpGraphics *g, GpBrush *b, float x, float y, float w, float h);
+int  WINAPI GdipLoadImageFromFile(const WCHAR *file, void **image);
+int  WINAPI GdipCreateBitmapFromScan0(INT w, INT h, INT stride, INT format, BYTE *scan0, void **bitmap);
+int  WINAPI GdipGetImageGraphicsContext(void *image, GpGraphics **g);
+int  WINAPI GdipSetInterpolationMode(GpGraphics *g, int mode);
+int  WINAPI GdipDrawImageRectI(GpGraphics *g, void *image, INT x, INT y, INT w, INT h);
+int  WINAPI GdipGetImageWidth(void *image, UINT *w);
+int  WINAPI GdipGetImageHeight(void *image, UINT *h);
+int  WINAPI GdipDisposeImage(void *image);
 
 #define ARGBA(c, a) (((DWORD)(a) << 24) | ((DWORD)GetRValue(c) << 16) | ((DWORD)GetGValue(c) << 8) | GetBValue(c))
 #define ARGB(c) ARGBA(c, 255)
@@ -2198,13 +2226,84 @@ static void BuildAppImages(void)
     g_ilApps = il;
 }
 
+/* Ajoute une image (png, ico…) redimensionnée en gardant ses proportions ; -1 si illisible */
+static int AddImageFile(HIMAGELIST il, int sz, const WCHAR *file)
+{
+    void *img = NULL, *bmp = NULL;
+    GpGraphics *g = NULL;
+    UINT w = 0, h = 0;
+    BYTE *bits = NULL;
+    BITMAPINFO bi;
+    int idx = -1;
+
+    if (GdipLoadImageFromFile(file, &img) != 0 || !img) return -1;
+    GdipGetImageWidth(img, &w);
+    GdipGetImageHeight(img, &h);
+    if (w < 8 || h < 8) { GdipDisposeImage(img); return -1; }
+
+    ZeroMemory(&bi, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = sz;
+    bi.bmiHeader.biHeight = -sz;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    HBITMAP hbm = CreateDIBSection(NULL, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
+    if (!hbm) { GdipDisposeImage(img); return -1; }
+    memset(bits, 0, (size_t)sz * sz * 4);
+
+    if (GdipCreateBitmapFromScan0(sz, sz, sz * 4, 0x000E200B /* 32bpp PARGB */, bits, &bmp) == 0 &&
+        GdipGetImageGraphicsContext(bmp, &g) == 0) {
+        int dw = sz, dh = sz;
+        if (w > h) dh = (int)((long long)sz * h / w); else if (h > w) dw = (int)((long long)sz * w / h);
+        GdipSetInterpolationMode(g, 7);    /* bicubique haute qualité */
+        GdipSetPixelOffsetMode(g, 4);
+        GdipDrawImageRectI(g, img, (sz - dw) / 2, (sz - dh) / 2, dw, dh);
+        GdipDeleteGraphics(g);
+        GdiFlush();
+        idx = ImageList_Add(il, hbm, NULL);
+    }
+    if (bmp) GdipDisposeImage(bmp);
+    GdipDisposeImage(img);
+    DeleteObject(hbm);
+    return idx;
+}
+
+/* Icône du logiciel s'il est déjà installé sur le poste */
+static int AddInstalledIcon(HIMAGELIST il, int sz, const Pkg *p)
+{
+    for (int k = 0; k < g_appCount; k++) {
+        const App *a = &g_apps[k];
+        if (!a->icon[0] || !StrStrIW(a->name, p->match)) continue;
+        WCHAR path[MAX_PATH + 16];
+        int idx;
+        HICON hi = NULL;
+        ParseIconPath(a->icon, path, &idx);
+        if (path[0] && SHDefExtractIconW(path, idx, 0, &hi, NULL, (UINT)sz) == S_OK && hi) {
+            int r = ImageList_AddIcon(il, hi);
+            DestroyIcon(hi);
+            if (r >= 0) return r;
+        }
+    }
+    return -1;
+}
+
 static void BuildPkgImages(void)
 {
     int sz = S(22);
+    if (!g_hPkgs) return;
     HIMAGELIST il = ImageList_Create(sz, sz, ILC_COLOR32, PKG_COUNT + 1, 0);
     if (!il) return;
-    for (int i = 0; i < PKG_COUNT; i++)
-        AddBadge(il, sz, g_pkgs[i].color, g_pkgs[i].badge);
+    for (int i = 0; i < PKG_COUNT; i++) {
+        const Pkg *p = &g_pkgs[i];
+        int r = AddInstalledIcon(il, sz, p);
+        if (r < 0 && p->iconUrl) {
+            WCHAR file[MAX_PATH];
+            if (IconCacheFile(p->iconUrl, file) && GetFileAttributesW(file) != INVALID_FILE_ATTRIBUTES)
+                r = AddImageFile(il, sz, file);
+        }
+        if (r < 0) r = AddBadge(il, sz, p->color, p->badge);
+        if (r < 0) AddBadge(il, sz, RGB(100, 116, 139), L"?");
+    }
     HIMAGELIST old = ListView_SetImageList(g_hPkgs, il, LVSIL_SMALL);
     if (old && old != il) ImageList_Destroy(old);
     g_ilPkgs = il;
@@ -2772,6 +2871,85 @@ static void ApplyCatalogue(char *txt)
     Layout();
     wnsprintfW(st, 128, L"Catalogue des logiciels mis à jour (%d logiciels)", n);
     SetStatus(st);
+    StartIconDownload();
+}
+
+/* ---- logos des logiciels à installer ---- */
+
+#define WM_ICONS (WM_APP + 8)
+
+/* Fichier en cache du logo d'une adresse (ProgramData\RRSL Launcher\logos\xxxxxxxx.img) */
+static BOOL IconCacheFile(const WCHAR *url, WCHAR *out)
+{
+    WCHAR base[MAX_PATH];
+    unsigned h = 2166136261u;
+    if (FAILED(SHGetFolderPathW(NULL, CSIDL_COMMON_APPDATA, NULL, 0, base))) return FALSE;
+    for (const WCHAR *c = url; *c; c++) { h ^= (unsigned)*c; h *= 16777619u; }
+    wnsprintfW(out, MAX_PATH, L"%s\\RRSL Launcher", base);
+    CreateDirectoryW(out, NULL);
+    StrCatBuffW(out, L"\\logos", MAX_PATH);
+    CreateDirectoryW(out, NULL);
+    {
+        WCHAR name[32];
+        wnsprintfW(name, 32, L"\\%08x.img", h);
+        StrCatBuffW(out, name, MAX_PATH);
+    }
+    return TRUE;
+}
+
+static BOOL IconCacheFresh(const WCHAR *file)
+{
+    WIN32_FILE_ATTRIBUTE_DATA fa;
+    FILETIME now;
+    ULARGE_INTEGER a, b;
+    if (!GetFileAttributesExW(file, GetFileExInfoStandard, &fa) || (fa.nFileSizeLow == 0 && fa.nFileSizeHigh == 0))
+        return FALSE;
+    GetSystemTimeAsFileTime(&now);
+    a.LowPart = fa.ftLastWriteTime.dwLowDateTime; a.HighPart = fa.ftLastWriteTime.dwHighDateTime;
+    b.LowPart = now.dwLowDateTime; b.HighPart = now.dwHighDateTime;
+    return b.QuadPart - a.QuadPart < 30ULL * 24 * 3600 * 10000000ULL;   /* rafraîchi tous les 30 jours */
+}
+
+typedef struct { int n; WCHAR *urls[MAX_PKGS]; } IconJob;
+
+static DWORD WINAPI IconThread(LPVOID param)
+{
+    IconJob *job = (IconJob *)param;
+    BOOL any = FALSE;
+    CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    for (int i = 0; i < job->n; i++) {
+        WCHAR file[MAX_PATH], tmp[MAX_PATH];
+        if (!IconCacheFile(job->urls[i], file) || IconCacheFresh(file)) continue;
+        wnsprintfW(tmp, MAX_PATH, L"%s.tmp", file);
+        if (Download(job->urls[i], tmp)) {
+            WIN32_FILE_ATTRIBUTE_DATA fa;
+            if (GetFileAttributesExW(tmp, GetFileExInfoStandard, &fa) && fa.nFileSizeHigh == 0 &&
+                fa.nFileSizeLow > 32 && fa.nFileSizeLow < 2 * 1024 * 1024 &&
+                MoveFileExW(tmp, file, MOVEFILE_REPLACE_EXISTING))
+                any = TRUE;
+        }
+        DeleteFileW(tmp);
+    }
+    for (int i = 0; i < job->n; i++) free(job->urls[i]);
+    free(job);
+    if (any) PostMessageW(g_hMain, WM_ICONS, 0, 0);
+    CoUninitialize();
+    return 0;
+}
+
+static void StartIconDownload(void)
+{
+    IconJob *job = (IconJob *)calloc(1, sizeof(IconJob));
+    if (!job) return;
+    for (int i = 0; i < g_pkgCount && job->n < MAX_PKGS; i++) {
+        if (!g_pkgs[i].iconUrl) continue;
+        int dup = 0;
+        for (int k = 0; k < job->n; k++) if (!lstrcmpW(job->urls[k], g_pkgs[i].iconUrl)) dup = 1;
+        if (!dup && (job->urls[job->n] = _wcsdup(g_pkgs[i].iconUrl)) != NULL) job->n++;
+    }
+    HANDLE h = job->n ? CreateThread(NULL, 0, IconThread, job, 0, NULL) : NULL;
+    if (h) CloseHandle(h);
+    else { for (int i = 0; i < job->n; i++) free(job->urls[i]); free(job); }
 }
 
 static void StartCatalogueCheck(void)
@@ -2942,6 +3120,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
 
+    case WM_ICONS:
+        BuildPkgImages();
+        InvalidateRect(g_hPkgs, NULL, FALSE);
+        return 0;
+
     case WM_CATALOGUE:
         if (g_busy) { free(g_catPending); g_catPending = (char *)lp; }
         else ApplyCatalogue((char *)lp);
@@ -3034,6 +3217,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR cmdLine, int show)
     UpdateWindow(hwnd);
 
     StartCatalogueCheck();
+    StartIconDownload();
 
     {   /* nettoyage d'une ancienne version, puis recherche d'une mise à jour */
         HANDLE h = CreateThread(NULL, 0, CleanupOldThread, NULL, 0, NULL);
