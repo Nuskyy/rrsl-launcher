@@ -213,6 +213,7 @@
       "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
       "type": "exe",
       "arguments": "/S",
+      "attendre_les_processus_lances": false,
       "winget": "Valve.Steam",
       "badge": "St",
       "couleur": "#1B2838",
