@@ -1,0 +1,4 @@
+dist/
+src/app.gen.rc
+*.exe
+*.zip
