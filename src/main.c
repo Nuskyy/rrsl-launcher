@@ -2453,7 +2453,7 @@ static void DrawButton(const DRAWITEMSTRUCT *d)
                    GetGValue(bg) + (255 - GetGValue(bg)) * a / 255,
                    GetBValue(bg) + (255 - GetBValue(bg)) * a / 255);
         text = dis ? RGB(191, 219, 254) : RGB(255, 255, 255);
-        glyph = L"\\uE895";
+        glyph = L"\uE895";
     } else if (go) {
         fill = dis ? RGB(148, 163, 184) : down ? RGB(20, 83, 45) : hover ? RGB(21, 128, 61) : RGB(22, 163, 74);
         text = RGB(255, 255, 255);
