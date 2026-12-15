@@ -102,6 +102,7 @@ typedef struct {
     int      state;
     BOOL     installed;
     WCHAR    err[160];
+    WCHAR    info[200];     /* fichier installé, pour le récapitulatif */
 } Pkg;
 
 static Pkg  *g_pkgs;
@@ -180,7 +181,7 @@ static const char g_defaultCatalogue[] =
     "      \"nom\": \"VLC media player\",\n"
     "      \"detection\": \"VLC media player\",\n"
     "      \"source\": \"vlc\",\n"
-    "      \"url\": \"https://download.videolan.org/pub/videolan/vlc/3.0.21/win64/vlc-3.0.21-win64.exe\",\n"
+    "      \"url\": \"https://download.videolan.org/pub/videolan/vlc/3.0.23/win64/vlc-3.0.23-win64.exe\",\n"
     "      \"type\": \"exe\",\n"
     "      \"arguments\": \"/L=1036 /S\",\n"
     "      \"winget\": \"VideoLAN.VLC\",\n"
@@ -191,8 +192,10 @@ static const char g_defaultCatalogue[] =
     "    {\n"
     "      \"nom\": \"7-Zip\",\n"
     "      \"detection\": \"7-Zip\",\n"
-    "      \"source\": \"7zip\",\n"
-    "      \"url\": \"https://www.7-zip.org/a/7z2501-x64.exe\",\n"
+    "      \"source\": \"github\",\n"
+    "      \"depot\": \"ip7z/7zip\",\n"
+    "      \"fichier_finit_par\": \"-x64.exe\",\n"
+    "      \"url\": \"https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe\",\n"
     "      \"type\": \"exe\",\n"
     "      \"arguments\": \"/S\",\n"
     "      \"winget\": \"7zip.7zip\",\n"
@@ -318,6 +321,84 @@ static const char g_defaultCatalogue[] =
     "      \"badge\": \"Ig\",\n"
     "      \"couleur\": \"#7C3AED\",\n"
     "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=imageglass.org\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Steam\",\n"
+    "      \"detection\": \"Steam\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/S\",\n"
+    "      \"attendre_les_processus_lances\": false,\n"
+    "      \"winget\": \"Valve.Steam\",\n"
+    "      \"badge\": \"St\",\n"
+    "      \"couleur\": \"#1B2838\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=steampowered.com\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Notepad++\",\n"
+    "      \"detection\": \"Notepad++\",\n"
+    "      \"source\": \"github\",\n"
+    "      \"depot\": \"notepad-plus-plus/notepad-plus-plus\",\n"
+    "      \"fichier_finit_par\": \".Installer.x64.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/S\",\n"
+    "      \"winget\": \"Notepad++.Notepad++\",\n"
+    "      \"badge\": \"N+\",\n"
+    "      \"couleur\": \"#90E59A\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=notepad-plus-plus.org\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Zoom Workplace\",\n"
+    "      \"detection\": \"Zoom\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://zoom.us/client/latest/ZoomInstallerFull.msi?archType=x64\",\n"
+    "      \"type\": \"msi\",\n"
+    "      \"winget\": \"Zoom.Zoom\",\n"
+    "      \"badge\": \"Z\",\n"
+    "      \"couleur\": \"#0B5CFF\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=zoom.us\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"TreeSize Free\",\n"
+    "      \"detection\": \"TreeSize Free\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://www.jam-software.com/treesize_free/TreeSizeFreeSetup.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-\",\n"
+    "      \"winget\": \"JAMSoftware.TreeSize.Free\",\n"
+    "      \"badge\": \"TS\",\n"
+    "      \"couleur\": \"#2E7D32\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=jam-software.com\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"HWiNFO\",\n"
+    "      \"detection\": \"HWiNFO\",\n"
+    "      \"source\": \"page\",\n"
+    "      \"page\": \"https://www.hwinfo.com/download/\",\n"
+    "      \"lien_commence_par\": \"https://www.hwinfo.com/files/hwi64_\",\n"
+    "      \"lien_finit_par\": \".exe\",\n"
+    "      \"url\": \"https://www.hwinfo.com/files/hwi64_860.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-\",\n"
+    "      \"attendre_les_processus_lances\": false,\n"
+    "      \"winget\": \"REALiX.HWiNFO\",\n"
+    "      \"badge\": \"Hw\",\n"
+    "      \"couleur\": \"#0F6CBD\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=hwinfo.com\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"AnyDesk\",\n"
+    "      \"detection\": \"AnyDesk\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://download.anydesk.com/AnyDesk.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"--install \\\"C:\\\\Program Files (x86)\\\\AnyDesk\\\" --start-with-win --create-shortcuts --create-desktop-icon --silent\",\n"
+    "      \"attendre_les_processus_lances\": false,\n"
+    "      \"winget\": \"AnyDesk.AnyDesk\",\n"
+    "      \"badge\": \"Ad\",\n"
+    "      \"couleur\": \"#EF443B\",\n"
+    "      \"icone\": \"https://www.google.com/s2/favicons?sz=128&domain=anydesk.com\"\n"
     "    }\n"
     "  ]\n"
     "}\n";
@@ -1068,11 +1149,59 @@ static BOOL IsSuccess(DWORD c) { return c == 0 || c == 3010 || c == 1641; }
 
 static WCHAR g_tmpDir[MAX_PATH];
 
+#define DL_USER_AGENT L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+/* Télécharge url dans dst sans passer par le cache de Windows (toujours la version actuelle du serveur).
+   finalUrl (facultatif) reçoit l'adresse réelle après redirections. */
+static BOOL DownloadEx(const WCHAR *url, const WCHAR *dst, WCHAR *finalUrl, int cch)
+{
+    HINTERNET net, req;
+    HANDLE f;
+    DWORD status = 0, len = sizeof(status), timeout = 60000;
+    BOOL ok = FALSE;
+    BYTE *buf;
+
+    if (finalUrl && cch > 0) finalUrl[0] = 0;
+    DeleteFileW(dst);
+    net = InternetOpenW(DL_USER_AGENT, INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
+    if (!net) return FALSE;
+    InternetSetOptionW(net, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
+    InternetSetOptionW(net, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
+    req = InternetOpenUrlW(net, url, L"Accept: */*\r\nCache-Control: no-cache\r\n", (DWORD)-1,
+                           INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_PRAGMA_NOCACHE |
+                           INTERNET_FLAG_NO_UI | INTERNET_FLAG_NO_COOKIES, 0);
+    if (!req) { InternetCloseHandle(net); return FALSE; }
+    if (HttpQueryInfoW(req, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, &status, &len, NULL) && status != 200) {
+        InternetCloseHandle(req);
+        InternetCloseHandle(net);
+        return FALSE;
+    }
+    if (finalUrl && cch > 0) {
+        DWORD l = (DWORD)cch * sizeof(WCHAR);
+        if (!InternetQueryOptionW(req, INTERNET_OPTION_URL, finalUrl, &l)) lstrcpynW(finalUrl, url, cch);
+    }
+    buf = (BYTE *)malloc(65536);
+    f = CreateFileW(dst, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (buf && f != INVALID_HANDLE_VALUE) {
+        ok = TRUE;
+        for (;;) {
+            DWORD rd = 0, wr = 0;
+            if (!InternetReadFile(req, buf, 65536, &rd)) { ok = FALSE; break; }
+            if (rd == 0) break;
+            if (!WriteFile(f, buf, rd, &wr, NULL) || wr != rd) { ok = FALSE; break; }
+        }
+    }
+    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+    free(buf);
+    InternetCloseHandle(req);
+    InternetCloseHandle(net);
+    if (!ok) DeleteFileW(dst);
+    return ok;
+}
+
 static BOOL Download(const WCHAR *url, const WCHAR *dst)
 {
-    DeleteUrlCacheEntryW(url);
-    DeleteFileW(dst);
-    return URLDownloadToFileW(NULL, url, dst, 0, NULL) == S_OK;
+    return DownloadEx(url, dst, NULL, 0);
 }
 
 static char *FetchText(const WCHAR *url)
@@ -1292,7 +1421,7 @@ static BOOL FindUrlWith(const char *txt, const char *prefix, const char *contain
     return FALSE;
 }
 
-static BOOL ResolveUrl(const Pkg *p, WCHAR *url, int cch)
+static BOOL ResolveUrl(const Pkg *p, WCHAR *url, int cch, BOOL useFallback)
 {
     char *txt, tok[512];
     BOOL ok = FALSE;
@@ -1433,8 +1562,8 @@ static BOOL ResolveUrl(const Pkg *p, WCHAR *url, int cch)
     default:
         break;
     }
-    if (!ok && p->url) {
-        lstrcpynW(url, p->url, cch);
+    if (!ok && p->url && (p->resolver == R_FIXED || useFallback)) {
+        lstrcpynW(url, p->url, cch);    /* lien direct, ou lien de secours en dernier recours */
         ok = TRUE;
     }
     return ok;
@@ -1544,22 +1673,44 @@ static BOOL InstallZip(int i, Pkg *p, const WCHAR *zip)
     return ok;
 }
 
-static BOOL InstallDirect(int i, Pkg *p)
+/* Nom du fichier à la fin d'une adresse (sans paramètres, %20 -> espace) */
+static void UrlFileName(const WCHAR *url, WCHAR *out, int cch)
 {
-    WCHAR url[1024], file[MAX_PATH], cmd[2048];
+    WCHAR tmp[1024], *q;
+    int n = 0;
+    lstrcpynW(tmp, url, 1024);
+    q = wcschr(tmp, L'?');
+    if (q) *q = 0;
+    q = wcsrchr(tmp, L'/');
+    q = q ? q + 1 : tmp;
+    for (; *q && n < cch - 1; q++) {
+        if (q[0] == L'%' && q[1] == L'2' && q[2] == L'0') { out[n++] = L' '; q += 2; }
+        else out[n++] = *q;
+    }
+    out[n] = 0;
+}
+
+static BOOL InstallDirect(int i, Pkg *p, BOOL useFallback)
+{
+    WCHAR url[1024], file[MAX_PATH], cmd[2048], real[2048], name[160];
     DWORD code = 0;
 
     PostMessageW(g_hMain, WM_PKG_STATE, (WPARAM)i, PS_DOWNLOAD);
-    if (!ResolveUrl(p, url, 1024)) {
-        lstrcpynW(p->err, L"adresse de téléchargement introuvable", 160);
+    if (!ResolveUrl(p, url, 1024, useFallback)) {
+        lstrcpynW(p->err, L"dernière version introuvable chez l'éditeur", 160);
         return FALSE;
     }
     wnsprintfW(file, MAX_PATH, L"%s\\setup%d.%s", g_tmpDir, i,
                p->type == T_ZIP ? L"zip" : p->type == T_MSI ? L"msi" : p->type == T_MSIX ? L"msixbundle" : L"exe");
-    if (!Download(url, file)) {
+    if (!DownloadEx(url, file, real, 2048)) {
         lstrcpynW(p->err, L"téléchargement impossible", 160);
         return FALSE;
     }
+    UrlFileName(real[0] ? real : url, name, 160);
+    if (useFallback)
+        wnsprintfW(p->info, 200, L"%s (lien de secours : peut-être pas la dernière version)", name);
+    else
+        lstrcpynW(p->info, name, 200);
     if (p->type == T_ZIP) {
         BOOL okz = InstallZip(i, p, file);
         DeleteFileW(file);
@@ -1601,6 +1752,8 @@ static BOOL InstallWinget(int i, Pkg *p)
                L"--accept-package-agreements --accept-source-agreements",
                winget, p->wingetId);
     if (!RunWait(cmd, &code)) return FALSE;
+    if (code == 0) lstrcpynW(p->info, L"dernière version via winget", 200);
+    else if (code == WINGET_ALREADY_INSTALLED) lstrcpynW(p->info, L"déjà à jour (winget)", 200);
     return code == 0 || code == WINGET_ALREADY_INSTALLED;
 }
 
@@ -1892,8 +2045,15 @@ static DWORD WINAPI GoThread(LPVOID param)
 
         p->err[0] = 0;
         PostStatusF(L"Installation de %s… (%d/%d)", p->name, step + 1, total);
-        ok = InstallDirect(i, p);
-        if (!ok && InstallWinget(i, p)) ok = TRUE;
+        p->info[0] = 0;
+        ok = InstallDirect(i, p, FALSE);                     /* dernière version chez l'éditeur */
+        if (!ok) {
+            WCHAR firstErr[160];
+            lstrcpynW(firstErr, p->err, 160);
+            if (InstallWinget(i, p)) ok = TRUE;              /* sinon winget (toujours à jour) */
+            else if (p->url && p->resolver != R_FIXED) ok = InstallDirect(i, p, TRUE);   /* en dernier recours */
+            if (!ok) lstrcpynW(p->err, firstErr, 160);
+        }
         if (ok) { okI++; p->err[0] = 0; }
 
         {
@@ -1901,7 +2061,12 @@ static DWORD WINAPI GoThread(LPVOID param)
             BOOL extraOk = TRUE;
             if (ok && p->ublock)
                 extraOk = AddUblockPolicy(extra, 200);
-            if (sum) AddLine(sum, ok ? (extraOk ? L"✔" : L"⚠") : L"✘", p->name, ok ? extra : p->err);
+            WCHAR detail[420];
+            if (ok) {
+                lstrcpynW(detail, p->info, 420);
+                if (extra[0]) { if (detail[0]) StrCatBuffW(detail, L" ; ", 420); StrCatBuffW(detail, extra, 420); }
+            }
+            if (sum) AddLine(sum, ok ? (extraOk ? L"✔" : L"⚠") : L"✘", p->name, ok ? detail : p->err);
         }
         PostMessageW(g_hMain, WM_PKG_STATE, (WPARAM)i, ok ? PS_OK : PS_FAILED);
         PostMessageW(g_hMain, WM_PROGRESS, (WPARAM)++step, 0);
