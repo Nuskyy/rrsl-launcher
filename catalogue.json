@@ -41,6 +41,29 @@
       "icone": "https://www.google.com/s2/favicons?sz=128&domain=vivaldi.com"
     },
     {
+      "nom": "Brave",
+      "detection": "Brave",
+      "source": "direct",
+      "url": "https://brave-browser-downloads.s3.brave.com/latest/brave_installer-x64.exe",
+      "type": "exe",
+      "arguments": "--install --silent --system-level",
+      "winget": "Brave.Brave",
+      "badge": "B",
+      "couleur": "#FB542B",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=brave.com"
+    },
+    {
+      "nom": "DuckDuckGo",
+      "detection": "DuckDuckGo",
+      "source": "direct",
+      "url": "https://staticcdn.duckduckgo.com/windows-desktop-browser/help-pages/DuckDuckGo.msixbundle",
+      "type": "msix",
+      "winget": "DuckDuckGo.DesktopBrowser",
+      "badge": "D",
+      "couleur": "#DE5833",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=duckduckgo.com"
+    },
+    {
       "nom": "VLC media player",
       "detection": "VLC media player",
       "source": "vlc",

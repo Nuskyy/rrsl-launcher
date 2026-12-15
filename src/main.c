@@ -77,7 +77,7 @@ typedef struct {
 
 enum { PS_NONE, PS_WAITING, PS_DOWNLOAD, PS_RUNNING, PS_OK, PS_FAILED };
 enum { R_FIXED, R_VLC, R_7ZIP, R_ADOBE, R_LIBRE, R_OKULAR, R_OPENVPN, R_GITHUB, R_PAGE };
-enum { T_EXE, T_MSI, T_ZIP };
+enum { T_EXE, T_MSI, T_ZIP, T_MSIX };
 #define MAX_PKGS 64
 
 /* Un logiciel du catalogue (catalogue.json sur GitHub, voir CATALOGUE.md) */
@@ -474,7 +474,9 @@ static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
     if (p->resolver == R_GITHUB && (!depot[0] || !suffix[0])) return TRUE;
     if (p->resolver == R_PAGE && (!page[0] || !IsHttps(lp) || !lf[0])) return TRUE;
 
-    p->type = !lstrcmpiA(type, "msi") ? T_MSI : !lstrcmpiA(type, "zip") ? T_ZIP : T_EXE;
+    p->type = !lstrcmpiA(type, "msi") ? T_MSI : !lstrcmpiA(type, "zip") ? T_ZIP :
+              !lstrcmpiA(type, "msix") ? T_MSIX : !lstrcmpiA(type, "exe") ? T_EXE : -1;
+    if (p->type < 0) return TRUE;                       /* type inconnu : ignoré */
     if (p->type == T_ZIP && !exe[0]) return TRUE;
     p->name = WDupUtf8(nom);
     p->match = WDupUtf8(det[0] ? det : nom);
@@ -1515,7 +1517,7 @@ static BOOL InstallDirect(int i, Pkg *p)
         return FALSE;
     }
     wnsprintfW(file, MAX_PATH, L"%s\\setup%d.%s", g_tmpDir, i,
-               p->type == T_ZIP ? L"zip" : p->type == T_MSI ? L"msi" : L"exe");
+               p->type == T_ZIP ? L"zip" : p->type == T_MSI ? L"msi" : p->type == T_MSIX ? L"msixbundle" : L"exe");
     if (!Download(url, file)) {
         lstrcpynW(p->err, L"téléchargement impossible", 160);
         return FALSE;
@@ -1534,6 +1536,13 @@ static BOOL InstallDirect(int i, Pkg *p)
     PostMessageW(g_hMain, WM_PKG_STATE, (WPARAM)i, PS_RUNNING);
     if (p->type == T_MSI)
         wnsprintfW(cmd, 2048, L"msiexec.exe /i \"%s\" /qn /norestart", file);
+    else if (p->type == T_MSIX) {
+        /* paquet Store : installé pour tous les utilisateurs (apparaît à leur prochaine ouverture de session) */
+        WCHAR sys[MAX_PATH];
+        if (!GetSystemDirectoryW(sys, MAX_PATH)) lstrcpynW(sys, L"C:\\Windows\\System32", MAX_PATH);
+        wnsprintfW(cmd, 2048, L"\"%s\\Dism.exe\" /Online /Add-ProvisionedAppxPackage /PackagePath:\"%s\" /SkipLicense /Quiet /NoRestart",
+                   sys, file);
+    }
     else
         wnsprintfW(cmd, 2048, L"\"%s\" %s", file, p->args);
 

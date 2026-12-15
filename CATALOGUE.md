@@ -29,7 +29,7 @@ valide qu'il a reçue.
 | `detection` | Texte cherché dans les logiciels installés pour afficher « Déjà installé » (par défaut : `nom`). |
 | `source` | Comment trouver l'installeur, voir ci-dessous (obligatoire). |
 | `url` | Lien de téléchargement (`https://` obligatoire). Pour les autres sources : lien de secours. |
-| `type` | `exe`, `msi` ou `zip`. |
+| `type` | `exe`, `msi`, `zip` ou `msix` (paquet Microsoft Store `.msix` / `.msixbundle`, installé pour tous les utilisateurs du poste : il apparaît à leur prochaine ouverture de session). |
 | `arguments` | Options d'installation silencieuse d'un `exe` ou du programme du `zip` (un `msi` est toujours installé avec `/qn`). |
 | `winget` | Identifiant winget, utilisé en secours si le téléchargement direct échoue. |
 | `icone` | Logo du logiciel (lien `https://` vers un png, ico…). Téléchargé une fois puis gardé 30 jours sur le poste. Si le logiciel est déjà installé, c'est son icône réelle qui est affichée. |
