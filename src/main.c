@@ -75,69 +75,465 @@ typedef struct {
 } App;
 
 enum { PS_NONE, PS_WAITING, PS_DOWNLOAD, PS_RUNNING, PS_OK, PS_FAILED };
-enum { R_FIXED, R_VLC, R_7ZIP, R_ADOBE, R_LIBRE, R_ADOBECC, R_OKULAR, R_OPENVPN, R_GITHUB };
+enum { R_FIXED, R_VLC, R_7ZIP, R_ADOBE, R_LIBRE, R_OKULAR, R_OPENVPN, R_GITHUB, R_PAGE };
+enum { T_EXE, T_MSI, T_ZIP };
+#define MAX_PKGS 64
 
+/* Un logiciel du catalogue (catalogue.json sur GitHub, voir CATALOGUE.md) */
 typedef struct {
-    const WCHAR *name;
-    const WCHAR *match;     /* texte cherché dans les logiciels installés */
-    int          resolver;
-    const WCHAR *url;       /* URL fixe, ou URL de secours                */
-    BOOL         msi;
-    const WCHAR *args;      /* arguments silencieux (exe)                 */
-    const WCHAR *wingetId;  /* secours                                    */
-    int   state;
-    BOOL  installed;
-    WCHAR err[160];
-    const WCHAR *ghRepo;    /* R_GITHUB : dépôt propriétaire/nom          */
-    const char  *ghSuffix;  /* R_GITHUB : fin du nom du fichier à prendre */
+    WCHAR   *name;          /* nom affiché                                  */
+    WCHAR   *match;         /* texte cherché dans les logiciels installés   */
+    WCHAR   *url;           /* URL fixe, ou URL de secours                  */
+    WCHAR   *args;          /* arguments silencieux (exe)                   */
+    WCHAR   *wingetId;      /* secours                                      */
+    WCHAR   *ghRepo;        /* source github : propriétaire/dépôt           */
+    WCHAR   *page;          /* source page : page où chercher le lien       */
+    WCHAR   *exeInZip;      /* type zip : programme à lancer après extraction */
+    char    *ghSuffix;      /* source github : fin du nom du fichier        */
+    char    *pagePrefix, *pageContains, *pageSuffix;
+    int      resolver;
+    int      type;          /* T_EXE, T_MSI, T_ZIP                          */
+    BOOL     waitChildren;  /* attendre aussi les processus lancés          */
+    BOOL     ublock;        /* Firefox : ajouter uBlock Origin              */
+    WCHAR    badge[4];
+    COLORREF color;
+    int      state;
+    BOOL     installed;
+    WCHAR    err[160];
 } Pkg;
 
-static Pkg g_pkgs[] = {
-    { L"Mozilla Firefox", L"Mozilla Firefox", R_FIXED,
-      L"https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=fr",
-      FALSE, L"/S", L"Mozilla.Firefox", 0, FALSE, L"", NULL, NULL },
-    { L"Google Chrome", L"Google Chrome", R_FIXED,
-      L"https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi",
-      TRUE, L"", L"Google.Chrome", 0, FALSE, L"", NULL, NULL },
-    { L"VLC media player", L"VLC media player", R_VLC,
-      L"https://download.videolan.org/pub/videolan/vlc/3.0.21/win64/vlc-3.0.21-win64.exe",
-      FALSE, L"/L=1036 /S", L"VideoLAN.VLC", 0, FALSE, L"", NULL, NULL },
-    { L"7-Zip", L"7-Zip", R_7ZIP,
-      L"https://www.7-zip.org/a/7z2501-x64.exe",
-      FALSE, L"/S", L"7zip.7zip", 0, FALSE, L"", NULL, NULL },
-    { L"Adobe Acrobat Reader", L"Adobe Acrobat", R_ADOBE,
-      NULL,
-      FALSE, L"/sAll /rs /rps /msi EULA_ACCEPT=YES", L"Adobe.Acrobat.Reader.64-bit", 0, FALSE, L"", NULL, NULL },
-    { L"LibreOffice", L"LibreOffice", R_LIBRE,
-      NULL,
-      TRUE, L"", L"TheDocumentFoundation.LibreOffice", 0, FALSE, L"", NULL, NULL },
-    { L"Mozilla Thunderbird", L"Mozilla Thunderbird", R_FIXED,
-      L"https://download.mozilla.org/?product=thunderbird-latest-ssl&os=win64&lang=fr",
-      FALSE, L"/S", L"Mozilla.Thunderbird", 0, FALSE, L"", NULL, NULL },
-    { L"ESET NOD32 Antivirus", L"ESET", R_FIXED,
-      L"https://download.eset.com/com/eset/apps/home/eav/windows/latest/eav_nt64.exe",
-      FALSE, L"--silent --accepteula --language 1036 --msi-property-ehs PRODUCTTYPE=eav",
-      L"ESET.Nod32", 0, FALSE, L"", NULL, NULL },
-    { L"Adobe Creative Cloud", L"Adobe Creative Cloud", R_ADOBECC,
-      L"https://ccmdls.adobe.com/AdobeProducts/StandaloneBuilds/ACCC/ESD/6.11.1/1.9/win64/ACCCx6_11_1_1_9.zip",
-      FALSE, L"--silent", L"Adobe.CreativeCloud", 0, FALSE, L"", NULL, NULL },
-    { L"Okular", L"Okular", R_OKULAR,
-      NULL,
-      FALSE, L"/S /AllUsers", L"KDE.Okular", 0, FALSE, L"", NULL, NULL },
-    { L"OpenVPN GUI", L"OpenVPN 2", R_OPENVPN,
-      NULL,
-      TRUE, L"", L"OpenVPNTechnologies.OpenVPN", 0, FALSE, L"", NULL, NULL },
-    { L"OpenVPN Connect", L"OpenVPN Connect", R_FIXED,
-      L"https://openvpn.net/downloads/openvpn-connect-v3-windows.msi",
-      TRUE, L"", L"OpenVPNTechnologies.OpenVPNConnect", 0, FALSE, L"", NULL, NULL },
-    { L"NAPS2", L"NAPS2", R_GITHUB,
-      NULL,
-      TRUE, L"", L"Cyanfish.NAPS2", 0, FALSE, L"", L"cyanfish/naps2", "-win-x64.msi" },
-    { L"ImageGlass", L"ImageGlass", R_GITHUB,
-      NULL,
-      TRUE, L"", L"DuongDieuPhap.ImageGlass", 0, FALSE, L"", L"d2phap/ImageGlass", "_win-x64.msi" },
-};
-#define PKG_COUNT ((int)(sizeof(g_pkgs) / sizeof(g_pkgs[0])))
+static Pkg  *g_pkgs;
+static int   g_pkgCount;
+static char *g_catText;     /* texte du catalogue en service */
+#define PKG_COUNT g_pkgCount
+
+/* Catalogue de secours, intégré à l'exe (copie de catalogue.json au moment de la compilation) */
+static const char g_defaultCatalogue[] =
+    "{\n"
+    "  \"_aide\": \"Liste des logiciels proposés par RRSL Launcher. Modifier ce fichier sur GitHub suffit : les launchers le relisent à chaque démarrage. Voir CATALOGUE.md.\",\n"
+    "  \"logiciels\": [\n"
+    "    {\n"
+    "      \"nom\": \"Mozilla Firefox\",\n"
+    "      \"detection\": \"Mozilla Firefox\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=fr\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/S\",\n"
+    "      \"winget\": \"Mozilla.Firefox\",\n"
+    "      \"ublock\": true,\n"
+    "      \"badge\": \"Fx\",\n"
+    "      \"couleur\": \"#FF7139\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Google Chrome\",\n"
+    "      \"detection\": \"Google Chrome\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi\",\n"
+    "      \"type\": \"msi\",\n"
+    "      \"winget\": \"Google.Chrome\",\n"
+    "      \"badge\": \"C\",\n"
+    "      \"couleur\": \"#1A73E8\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"VLC media player\",\n"
+    "      \"detection\": \"VLC media player\",\n"
+    "      \"source\": \"vlc\",\n"
+    "      \"url\": \"https://download.videolan.org/pub/videolan/vlc/3.0.21/win64/vlc-3.0.21-win64.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/L=1036 /S\",\n"
+    "      \"winget\": \"VideoLAN.VLC\",\n"
+    "      \"badge\": \"V\",\n"
+    "      \"couleur\": \"#FF8800\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"7-Zip\",\n"
+    "      \"detection\": \"7-Zip\",\n"
+    "      \"source\": \"7zip\",\n"
+    "      \"url\": \"https://www.7-zip.org/a/7z2501-x64.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/S\",\n"
+    "      \"winget\": \"7zip.7zip\",\n"
+    "      \"badge\": \"7z\",\n"
+    "      \"couleur\": \"#3C3C3C\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Adobe Acrobat Reader\",\n"
+    "      \"detection\": \"Adobe Acrobat\",\n"
+    "      \"source\": \"acrobat\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/sAll /rs /rps /msi EULA_ACCEPT=YES\",\n"
+    "      \"winget\": \"Adobe.Acrobat.Reader.64-bit\",\n"
+    "      \"badge\": \"A\",\n"
+    "      \"couleur\": \"#D7282F\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"LibreOffice\",\n"
+    "      \"detection\": \"LibreOffice\",\n"
+    "      \"source\": \"libreoffice\",\n"
+    "      \"type\": \"msi\",\n"
+    "      \"winget\": \"TheDocumentFoundation.LibreOffice\",\n"
+    "      \"badge\": \"L\",\n"
+    "      \"couleur\": \"#18A303\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Mozilla Thunderbird\",\n"
+    "      \"detection\": \"Mozilla Thunderbird\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://download.mozilla.org/?product=thunderbird-latest-ssl&os=win64&lang=fr\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/S\",\n"
+    "      \"winget\": \"Mozilla.Thunderbird\",\n"
+    "      \"badge\": \"T\",\n"
+    "      \"couleur\": \"#0A84FF\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"ESET NOD32 Antivirus\",\n"
+    "      \"detection\": \"ESET\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://download.eset.com/com/eset/apps/home/eav/windows/latest/eav_nt64.exe\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"--silent --accepteula --language 1036 --msi-property-ehs PRODUCTTYPE=eav\",\n"
+    "      \"winget\": \"ESET.Nod32\",\n"
+    "      \"badge\": \"E\",\n"
+    "      \"couleur\": \"#0096A0\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Adobe Creative Cloud\",\n"
+    "      \"detection\": \"Adobe Creative Cloud\",\n"
+    "      \"source\": \"page\",\n"
+    "      \"page\": \"https://helpx.adobe.com/download-install/apps/download-install-apps/creative-cloud-apps/download-creative-cloud-desktop-app-using-direct-links.html\",\n"
+    "      \"lien_commence_par\": \"https://ccmdls.adobe.com/AdobeProducts/StandaloneBuilds/ACCC/\",\n"
+    "      \"lien_contient\": \"/win64/\",\n"
+    "      \"lien_finit_par\": \".zip\",\n"
+    "      \"url\": \"https://ccmdls.adobe.com/AdobeProducts/StandaloneBuilds/ACCC/ESD/6.11.1/1.9/win64/ACCCx6_11_1_1_9.zip\",\n"
+    "      \"type\": \"zip\",\n"
+    "      \"executable_du_zip\": \"Set-up.exe\",\n"
+    "      \"arguments\": \"--silent\",\n"
+    "      \"attendre_les_processus_lances\": false,\n"
+    "      \"winget\": \"Adobe.CreativeCloud\",\n"
+    "      \"badge\": \"Cc\",\n"
+    "      \"couleur\": \"#DA1F26\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"Okular\",\n"
+    "      \"detection\": \"Okular\",\n"
+    "      \"source\": \"okular\",\n"
+    "      \"type\": \"exe\",\n"
+    "      \"arguments\": \"/S /AllUsers\",\n"
+    "      \"winget\": \"KDE.Okular\",\n"
+    "      \"badge\": \"O\",\n"
+    "      \"couleur\": \"#1D99F3\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"OpenVPN GUI\",\n"
+    "      \"detection\": \"OpenVPN 2\",\n"
+    "      \"source\": \"openvpn\",\n"
+    "      \"type\": \"msi\",\n"
+    "      \"winget\": \"OpenVPNTechnologies.OpenVPN\",\n"
+    "      \"badge\": \"Ov\",\n"
+    "      \"couleur\": \"#EA7E20\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"OpenVPN Connect\",\n"
+    "      \"detection\": \"OpenVPN Connect\",\n"
+    "      \"source\": \"direct\",\n"
+    "      \"url\": \"https://openvpn.net/downloads/openvpn-connect-v3-windows.msi\",\n"
+    "      \"type\": \"msi\",\n"
+    "      \"winget\": \"OpenVPNTechnologies.OpenVPNConnect\",\n"
+    "      \"badge\": \"Oc\",\n"
+    "      \"couleur\": \"#C2410C\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"NAPS2\",\n"
+    "      \"detection\": \"NAPS2\",\n"
+    "      \"source\": \"github\",\n"
+    "      \"depot\": \"cyanfish/naps2\",\n"
+    "      \"fichier_finit_par\": \"-win-x64.msi\",\n"
+    "      \"type\": \"msi\",\n"
+    "      \"winget\": \"Cyanfish.NAPS2\",\n"
+    "      \"badge\": \"N\",\n"
+    "      \"couleur\": \"#2E7D32\"\n"
+    "    },\n"
+    "    {\n"
+    "      \"nom\": \"ImageGlass\",\n"
+    "      \"detection\": \"ImageGlass\",\n"
+    "      \"source\": \"github\",\n"
+    "      \"depot\": \"d2phap/ImageGlass\",\n"
+    "      \"fichier_finit_par\": \"_win-x64.msi\",\n"
+    "      \"type\": \"msi\",\n"
+    "      \"winget\": \"DuongDieuPhap.ImageGlass\",\n"
+    "      \"badge\": \"Ig\",\n"
+    "      \"couleur\": \"#7C3AED\"\n"
+    "    }\n"
+    "  ]\n"
+    "}\n";
+
+/* ---- lecture JSON minimale ---- */
+
+typedef struct { const char *p; } JP;
+
+static void JWs(JP *j)
+{
+    while (*j->p == ' ' || *j->p == '\t' || *j->p == '\r' || *j->p == '\n') j->p++;
+}
+
+static int JHex(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* Chaîne JSON -> UTF-8 dans out (tronquée à cap) */
+static BOOL JString(JP *j, char *out, int cap)
+{
+    int n = 0;
+    JWs(j);
+    if (*j->p != '"') return FALSE;
+    j->p++;
+    while (*j->p && *j->p != '"') {
+        unsigned cp;
+        char c = *j->p++;
+        if (c != '\\') { if (n < cap - 1) out[n++] = c; continue; }
+        c = *j->p++;
+        switch (c) {
+        case 'n': cp = '\n'; break;
+        case 't': cp = '\t'; break;
+        case 'r': cp = '\r'; break;
+        case 'b': cp = '\b'; break;
+        case 'f': cp = '\f'; break;
+        case 'u': {
+            int h[4];
+            for (int k = 0; k < 4; k++) { h[k] = JHex(j->p[k]); if (h[k] < 0) return FALSE; }
+            cp = (unsigned)((h[0] << 12) | (h[1] << 8) | (h[2] << 4) | h[3]);
+            j->p += 4;
+            break;
+        }
+        case 0: return FALSE;
+        default: cp = (unsigned char)c; break;
+        }
+        if (cp < 0x80) { if (n < cap - 1) out[n++] = (char)cp; }
+        else if (cp < 0x800) { if (n < cap - 2) { out[n++] = (char)(0xC0 | (cp >> 6)); out[n++] = (char)(0x80 | (cp & 0x3F)); } }
+        else if (n < cap - 3) {
+            out[n++] = (char)(0xE0 | (cp >> 12));
+            out[n++] = (char)(0x80 | ((cp >> 6) & 0x3F));
+            out[n++] = (char)(0x80 | (cp & 0x3F));
+        }
+    }
+    if (*j->p != '"') return FALSE;
+    j->p++;
+    out[n] = 0;
+    return TRUE;
+}
+
+static BOOL JSkip(JP *j, int depth)
+{
+    char tmp[8];
+    JWs(j);
+    if (depth > 32) return FALSE;
+    if (*j->p == '"') {
+        const char *save = j->p;
+        char *big = (char *)malloc(65536);
+        BOOL ok = big && JString(j, big, 65536);
+        free(big);
+        if (!ok) j->p = save;
+        return ok;
+    }
+    if (*j->p == '{' || *j->p == '[') {
+        char close = *j->p == '{' ? '}' : ']';
+        BOOL obj = *j->p == '{';
+        j->p++;
+        JWs(j);
+        if (*j->p == close) { j->p++; return TRUE; }
+        for (;;) {
+            if (obj) {
+                if (!JSkip(j, depth + 1)) return FALSE;
+                JWs(j);
+                if (*j->p != ':') return FALSE;
+                j->p++;
+            }
+            if (!JSkip(j, depth + 1)) return FALSE;
+            JWs(j);
+            if (*j->p == ',') { j->p++; continue; }
+            if (*j->p == close) { j->p++; return TRUE; }
+            return FALSE;
+        }
+    }
+    (void)tmp;
+    if (!*j->p) return FALSE;
+    while (*j->p && *j->p != ',' && *j->p != '}' && *j->p != ']' && *j->p != ' ' && *j->p != '\n' && *j->p != '\r' && *j->p != '\t')
+        j->p++;
+    return TRUE;
+}
+
+static WCHAR *WDupUtf8(const char *u)
+{
+    int n = MultiByteToWideChar(CP_UTF8, 0, u, -1, NULL, 0);
+    WCHAR *w = (WCHAR *)malloc((size_t)(n > 0 ? n : 1) * sizeof(WCHAR));
+    if (!w) return NULL;
+    if (n <= 0 || !MultiByteToWideChar(CP_UTF8, 0, u, -1, w, n)) w[0] = 0;
+    return w;
+}
+
+static void FreePkg(Pkg *p)
+{
+    free(p->name); free(p->match); free(p->url); free(p->args); free(p->wingetId);
+    free(p->ghRepo); free(p->page); free(p->exeInZip);
+    free(p->ghSuffix); free(p->pagePrefix); free(p->pageContains); free(p->pageSuffix);
+    ZeroMemory(p, sizeof(*p));
+}
+
+static void FreePkgs(Pkg *a, int n)
+{
+    if (!a) return;
+    for (int i = 0; i < n; i++) FreePkg(&a[i]);
+    free(a);
+}
+
+static BOOL IsHttps(const char *u) { return u && !strncmp(u, "https://", 8); }
+
+/* Lit un objet « logiciel ». FALSE si l'objet est mal formé (lecture arrêtée). *ok : entrée utilisable. */
+static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
+{
+    char key[64], *val = (char *)malloc(4096);
+    char source[32] = "", type[16] = "exe", color[16] = "", badge[16] = "";
+    char nom[256] = "", det[256] = "", url[2048] = "", args[1024] = "", winget[128] = "";
+    char depot[128] = "", suffix[128] = "", page[2048] = "", lp[512] = "", lc[256] = "", lf[64] = "";
+    char exe[128] = "";
+    BOOL waitKids = TRUE, ublock = FALSE;
+
+    *ok = FALSE;
+    ZeroMemory(p, sizeof(*p));
+    if (!val) return FALSE;
+    JWs(j);
+    if (*j->p != '{') { free(val); return FALSE; }
+    j->p++;
+    JWs(j);
+    if (*j->p == '}') { j->p++; free(val); return TRUE; }
+    for (;;) {
+        if (!JString(j, key, sizeof(key))) { free(val); return FALSE; }
+        JWs(j);
+        if (*j->p != ':') { free(val); return FALSE; }
+        j->p++;
+        JWs(j);
+        if (*j->p == '"') {
+            if (!JString(j, val, 4096)) { free(val); return FALSE; }
+#define TAKE(k, dst) else if (!strcmp(key, k)) lstrcpynA(dst, val, (int)sizeof(dst))
+            if (0) {}
+            TAKE("nom", nom); TAKE("detection", det); TAKE("source", source); TAKE("url", url);
+            TAKE("type", type); TAKE("arguments", args); TAKE("winget", winget); TAKE("depot", depot);
+            TAKE("fichier_finit_par", suffix); TAKE("page", page); TAKE("lien_commence_par", lp);
+            TAKE("lien_contient", lc); TAKE("lien_finit_par", lf); TAKE("executable_du_zip", exe);
+            TAKE("badge", badge); TAKE("couleur", color);
+#undef TAKE
+        } else if (!strncmp(j->p, "true", 4) || !strncmp(j->p, "false", 5)) {
+            BOOL b = *j->p == 't';
+            j->p += b ? 4 : 5;
+            if (!strcmp(key, "ublock")) ublock = b;
+            else if (!strcmp(key, "attendre_les_processus_lances")) waitKids = b;
+        } else if (!JSkip(j, 1)) { free(val); return FALSE; }
+        JWs(j);
+        if (*j->p == ',') { j->p++; JWs(j); continue; }
+        if (*j->p == '}') { j->p++; break; }
+        free(val);
+        return FALSE;
+    }
+    free(val);
+
+    if (!nom[0]) return TRUE;
+    if (!strcmp(source, "direct")) p->resolver = R_FIXED;
+    else if (!strcmp(source, "vlc")) p->resolver = R_VLC;
+    else if (!strcmp(source, "7zip")) p->resolver = R_7ZIP;
+    else if (!strcmp(source, "acrobat")) p->resolver = R_ADOBE;
+    else if (!strcmp(source, "libreoffice")) p->resolver = R_LIBRE;
+    else if (!strcmp(source, "okular")) p->resolver = R_OKULAR;
+    else if (!strcmp(source, "openvpn")) p->resolver = R_OPENVPN;
+    else if (!strcmp(source, "github")) p->resolver = R_GITHUB;
+    else if (!strcmp(source, "page")) p->resolver = R_PAGE;
+    else return TRUE;                                   /* source inconnue : ignoré */
+    if (url[0] && !IsHttps(url)) return TRUE;
+    if (page[0] && !IsHttps(page)) return TRUE;
+    if (p->resolver == R_FIXED && !url[0]) return TRUE;
+    if (p->resolver == R_GITHUB && (!depot[0] || !suffix[0])) return TRUE;
+    if (p->resolver == R_PAGE && (!page[0] || !IsHttps(lp) || !lf[0])) return TRUE;
+
+    p->type = !lstrcmpiA(type, "msi") ? T_MSI : !lstrcmpiA(type, "zip") ? T_ZIP : T_EXE;
+    if (p->type == T_ZIP && !exe[0]) return TRUE;
+    p->name = WDupUtf8(nom);
+    p->match = WDupUtf8(det[0] ? det : nom);
+    p->url = url[0] ? WDupUtf8(url) : NULL;
+    p->args = WDupUtf8(args);
+    p->wingetId = winget[0] ? WDupUtf8(winget) : NULL;
+    p->ghRepo = depot[0] ? WDupUtf8(depot) : NULL;
+    p->page = page[0] ? WDupUtf8(page) : NULL;
+    p->exeInZip = exe[0] ? WDupUtf8(exe) : NULL;
+    p->ghSuffix = suffix[0] ? _strdup(suffix) : NULL;
+    p->pagePrefix = lp[0] ? _strdup(lp) : NULL;
+    p->pageContains = lc[0] ? _strdup(lc) : NULL;
+    p->pageSuffix = lf[0] ? _strdup(lf) : NULL;
+    p->waitChildren = waitKids;
+    p->ublock = ublock;
+    {
+        WCHAR *b = WDupUtf8(badge[0] ? badge : "?");
+        if (b) { lstrcpynW(p->badge, b, 4); free(b); }
+        if (!badge[0] && p->name) { p->badge[0] = p->name[0]; p->badge[1] = 0; }
+    }
+    p->color = RGB(37, 99, 235);
+    if (color[0] == '#' && strlen(color) == 7) {
+        int v[6], good = 1;
+        for (int k = 0; k < 6; k++) { v[k] = JHex(color[1 + k]); if (v[k] < 0) good = 0; }
+        if (good) p->color = RGB(v[0] * 16 + v[1], v[2] * 16 + v[3], v[4] * 16 + v[5]);
+    }
+    if (!p->name || !p->match || !p->args) { FreePkg(p); return TRUE; }
+    *ok = TRUE;
+    return TRUE;
+}
+
+/* Catalogue JSON -> tableau de logiciels. FALSE si rien d'utilisable. */
+static BOOL ParseCatalogue(const char *txt, Pkg **out, int *count)
+{
+    JP j = { txt };
+    char key[64];
+    Pkg *arr = (Pkg *)calloc(MAX_PKGS, sizeof(Pkg));
+    int n = 0;
+    BOOL found = FALSE;
+
+    if (!arr || !txt) { free(arr); return FALSE; }
+    if ((unsigned char)j.p[0] == 0xEF && (unsigned char)j.p[1] == 0xBB && (unsigned char)j.p[2] == 0xBF) j.p += 3;
+    JWs(&j);
+    if (*j.p != '{') { free(arr); return FALSE; }
+    j.p++;
+    JWs(&j);
+    while (*j.p && *j.p != '}') {
+        if (!JString(&j, key, sizeof(key))) break;
+        JWs(&j);
+        if (*j.p != ':') break;
+        j.p++;
+        JWs(&j);
+        if (!strcmp(key, "logiciels") && *j.p == '[') {
+            found = TRUE;
+            j.p++;
+            JWs(&j);
+            while (*j.p && *j.p != ']') {
+                Pkg tmp;
+                BOOL ok;
+                if (!ParsePkgObject(&j, &tmp, &ok)) { FreePkgs(arr, n); return FALSE; }
+                if (ok && n < MAX_PKGS) arr[n++] = tmp;
+                else if (ok) FreePkg(&tmp);
+                JWs(&j);
+                if (*j.p == ',') { j.p++; JWs(&j); }
+            }
+            if (*j.p == ']') j.p++;
+        } else if (!JSkip(&j, 1)) break;
+        JWs(&j);
+        if (*j.p == ',') { j.p++; JWs(&j); }
+    }
+    if (!found || n == 0) { FreePkgs(arr, n); return FALSE; }
+    *out = arr;
+    *count = n;
+    return TRUE;
+}
 
 typedef struct {
     int   app;
@@ -149,7 +545,7 @@ typedef struct {
     int    nU;
     UItem *u;
     int    nI;
-    int    idx[PKG_COUNT];
+    int    idx[MAX_PKGS];
 } GoJob;
 
 
@@ -919,12 +1315,10 @@ static BOOL ResolveUrl(const Pkg *p, WCHAR *url, int cch)
         break;
     }
 
-    case R_ADOBECC:
-        /* page Adobe des liens directs : premier zip win64 = version actuelle */
-        txt = FetchText(L"https://helpx.adobe.com/download-install/apps/download-install-apps/creative-cloud-apps/"
-                        L"download-creative-cloud-desktop-app-using-direct-links.html");
-        if (txt && FindUrlWith(txt, "https://ccmdls.adobe.com/AdobeProducts/StandaloneBuilds/ACCC/", "/win64/",
-                               ".zip", tok, sizeof(tok))) {
+    case R_PAGE:
+        /* lien cherché dans une page web (ex. page des liens directs d'Adobe) */
+        txt = FetchText(p->page);
+        if (txt && FindUrlWith(txt, p->pagePrefix, p->pageContains, p->pageSuffix, tok, sizeof(tok))) {
             MultiByteToWideChar(CP_UTF8, 0, tok, -1, url, cch);
             ok = TRUE;
         }
@@ -1039,13 +1433,13 @@ static BOOL FindWinget(WCHAR *out)
     return found;
 }
 
-/* Cherche Set-up.exe dans le dossier extrait (racine ou un sous-dossier) */
-static BOOL FindSetupExe(const WCHAR *dir, WCHAR *out)
+/* Cherche le programme d'installation dans le dossier extrait (racine ou un sous-dossier) */
+static BOOL FindSetupExe(const WCHAR *dir, const WCHAR *exe, WCHAR *out)
 {
     WCHAR pat[MAX_PATH];
     WIN32_FIND_DATAW fd;
     HANDLE h;
-    wnsprintfW(out, MAX_PATH, L"%s\\Set-up.exe", dir);
+    wnsprintfW(out, MAX_PATH, L"%s\\%s", dir, exe);
     if (GetFileAttributesW(out) != INVALID_FILE_ATTRIBUTES) return TRUE;
     wnsprintfW(pat, MAX_PATH, L"%s\\*", dir);
     h = FindFirstFileW(pat, &fd);
@@ -1053,7 +1447,7 @@ static BOOL FindSetupExe(const WCHAR *dir, WCHAR *out)
     BOOL found = FALSE;
     do {
         if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && fd.cFileName[0] != L'.') {
-            wnsprintfW(out, MAX_PATH, L"%s\\%s\\Set-up.exe", dir, fd.cFileName);
+            wnsprintfW(out, MAX_PATH, L"%s\\%s\\%s", dir, fd.cFileName, exe);
             if (GetFileAttributesW(out) != INVALID_FILE_ATTRIBUTES) found = TRUE;
         }
     } while (!found && FindNextFileW(h, &fd));
@@ -1061,7 +1455,7 @@ static BOOL FindSetupExe(const WCHAR *dir, WCHAR *out)
     return found;
 }
 
-static BOOL InstallCreativeCloud(int i, Pkg *p, const WCHAR *zip)
+static BOOL InstallZip(int i, Pkg *p, const WCHAR *zip)
 {
     WCHAR dir[MAX_PATH], tar[MAX_PATH], cmd[2048], setup[MAX_PATH], sys[MAX_PATH];
     DWORD code = 0;
@@ -1071,8 +1465,8 @@ static BOOL InstallCreativeCloud(int i, Pkg *p, const WCHAR *zip)
     if (!GetSystemDirectoryW(sys, MAX_PATH)) lstrcpynW(sys, L"C:\\Windows\\System32", MAX_PATH);
     wnsprintfW(tar, MAX_PATH, L"%s\\tar.exe", sys);
     wnsprintfW(cmd, 2048, L"\"%s\" -xf \"%s\" -C \"%s\"", tar, zip, dir);
-    if (!RunWait(cmd, &code) || code != 0 || !FindSetupExe(dir, setup)) {
-        lstrcpynW(p->err, L"impossible d'extraire l'installeur Creative Cloud", 160);
+    if (!RunWait(cmd, &code) || code != 0 || !FindSetupExe(dir, p->exeInZip, setup)) {
+        lstrcpynW(p->err, L"impossible d'extraire l'installeur", 160);
         return FALSE;
     }
     if (!VerifySignature(setup)) {
@@ -1081,8 +1475,8 @@ static BOOL InstallCreativeCloud(int i, Pkg *p, const WCHAR *zip)
     }
     PostMessageW(g_hMain, WM_PKG_STATE, (WPARAM)i, PS_RUNNING);
     wnsprintfW(cmd, 2048, L"\"%s\" %s", setup, p->args);
-    /* Creative Cloud laisse des services tourner : on n'attend que l'installeur */
-    BOOL ok = RunWaitEx(cmd, &code, FALSE) && IsSuccess(code);
+    /* certains installeurs (Creative Cloud) laissent des services tourner */
+    BOOL ok = RunWaitEx(cmd, &code, p->waitChildren) && IsSuccess(code);
     if (!ok) wnsprintfW(p->err, 160, L"l'installeur a renvoyé le code %u", (unsigned)code);
     return ok;
 }
@@ -1098,15 +1492,15 @@ static BOOL InstallDirect(int i, Pkg *p)
         return FALSE;
     }
     wnsprintfW(file, MAX_PATH, L"%s\\setup%d.%s", g_tmpDir, i,
-               p->resolver == R_ADOBECC ? L"zip" : p->msi ? L"msi" : L"exe");
+               p->type == T_ZIP ? L"zip" : p->type == T_MSI ? L"msi" : L"exe");
     if (!Download(url, file)) {
         lstrcpynW(p->err, L"téléchargement impossible", 160);
         return FALSE;
     }
-    if (p->resolver == R_ADOBECC) {
-        BOOL okcc = InstallCreativeCloud(i, p, file);
+    if (p->type == T_ZIP) {
+        BOOL okz = InstallZip(i, p, file);
         DeleteFileW(file);
-        return okcc;
+        return okz;
     }
     if (!VerifySignature(file)) {
         lstrcpynW(p->err, L"signature du fichier invalide", 160);
@@ -1115,7 +1509,7 @@ static BOOL InstallDirect(int i, Pkg *p)
     }
 
     PostMessageW(g_hMain, WM_PKG_STATE, (WPARAM)i, PS_RUNNING);
-    if (p->msi)
+    if (p->type == T_MSI)
         wnsprintfW(cmd, 2048, L"msiexec.exe /i \"%s\" /qn /norestart", file);
     else
         wnsprintfW(cmd, 2048, L"\"%s\" %s", file, p->args);
@@ -1130,7 +1524,7 @@ static BOOL InstallWinget(int i, Pkg *p)
 {
     WCHAR winget[MAX_PATH], cmd[1024];
     DWORD code = 0;
-    if (!FindWinget(winget)) return FALSE;
+    if (!p->wingetId || !FindWinget(winget)) return FALSE;
     PostMessageW(g_hMain, WM_PKG_STATE, (WPARAM)i, PS_RUNNING);
     wnsprintfW(cmd, 1024,
                L"\"%s\" install --exact --id %s --source winget --silent --scope machine "
@@ -1425,7 +1819,7 @@ static DWORD WINAPI GoThread(LPVOID param)
         {
             WCHAR extra[200] = L"";
             BOOL extraOk = TRUE;
-            if (ok && !lstrcmpW(p->wingetId, L"Mozilla.Firefox"))
+            if (ok && p->ublock)
                 extraOk = AddUblockPolicy(extra, 200);
             if (sum) AddLine(sum, ok ? (extraOk ? L"✔" : L"⚠") : L"✘", p->name, ok ? extra : p->err);
         }
@@ -1806,21 +2200,29 @@ static void BuildAppImages(void)
 
 static void BuildPkgImages(void)
 {
-    static const struct { COLORREF c; const WCHAR *t; } b[] = {
-        { RGB(255, 113, 57), L"Fx" }, { RGB(26, 115, 232), L"C" }, { RGB(255, 136, 0), L"V" },
-        { RGB(60, 60, 60), L"7z" },   { RGB(215, 40, 47), L"A" },  { RGB(24, 163, 3), L"L" },
-        { RGB(10, 132, 255), L"T" },  { RGB(0, 150, 160), L"E" },  { RGB(218, 31, 38), L"Cc" },
-        { RGB(29, 153, 243), L"O" },  { RGB(234, 126, 32), L"Ov" }, { RGB(194, 65, 12), L"Oc" },
-        { RGB(46, 125, 50), L"N" },   { RGB(124, 58, 237), L"Ig" },
-    };
     int sz = S(22);
-    g_ilPkgs = ImageList_Create(sz, sz, ILC_COLOR32, PKG_COUNT, 0);
-    if (!g_ilPkgs) return;
+    HIMAGELIST il = ImageList_Create(sz, sz, ILC_COLOR32, PKG_COUNT + 1, 0);
+    if (!il) return;
+    for (int i = 0; i < PKG_COUNT; i++)
+        AddBadge(il, sz, g_pkgs[i].color, g_pkgs[i].badge);
+    HIMAGELIST old = ListView_SetImageList(g_hPkgs, il, LVSIL_SMALL);
+    if (old && old != il) ImageList_Destroy(old);
+    g_ilPkgs = il;
+}
+
+/* Remplit la liste de droite à partir du catalogue */
+static void FillPkgList(void)
+{
+    ListView_DeleteAllItems(g_hPkgs);
     for (int i = 0; i < PKG_COUNT; i++) {
-        int k = i < (int)(sizeof(b) / sizeof(b[0])) ? i : 0;
-        AddBadge(g_ilPkgs, sz, b[k].c, b[k].t);
+        LVITEMW it;
+        ZeroMemory(&it, sizeof(it));
+        it.mask = LVIF_TEXT | LVIF_IMAGE;
+        it.iItem = i;
+        it.iImage = i;
+        it.pszText = g_pkgs[i].name;
+        ListView_InsertItem(g_hPkgs, &it);
     }
-    ListView_SetImageList(g_hPkgs, g_ilPkgs, LVSIL_SMALL);
 }
 
 /* ---- boutons dessinés ---- */
@@ -2267,15 +2669,7 @@ static void CreateUi(void)
     SetWindowTheme(g_hPkgs, L"Explorer", NULL);
     AddColumn(g_hPkgs, 0, L"Logiciel", 220, LVCFMT_LEFT);
     AddColumn(g_hPkgs, 1, L"État", 240, LVCFMT_LEFT);
-    for (int i = 0; i < PKG_COUNT; i++) {
-        LVITEMW it;
-        ZeroMemory(&it, sizeof(it));
-        it.mask = LVIF_TEXT | LVIF_IMAGE;
-        it.iItem = i;
-        it.iImage = i;
-        it.pszText = (LPWSTR)g_pkgs[i].name;
-        ListView_InsertItem(g_hPkgs, &it);
-    }
+    FillPkgList();
 
     g_hWU = Ctl(L"BUTTON", L"Lancer Windows Update en parallèle (fenêtre au premier plan)",
                 WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_WU);
@@ -2288,6 +2682,102 @@ static void CreateUi(void)
     BuildPkgImages();
     Layout();
     RefreshAll();
+}
+
+/* ---- catalogue des logiciels (catalogue.json sur GitHub) ---- */
+
+#define WM_CATALOGUE (WM_APP + 7)   /* lParam = texte du catalogue (char* à libérer) */
+#define CATALOGUE_URL L"https://raw.githubusercontent.com/" UPDATE_REPO L"/main/catalogue.json"
+
+static char *g_catPending;   /* catalogue reçu pendant une opération */
+
+static BOOL CachePath(WCHAR *out)
+{
+    WCHAR base[MAX_PATH];
+    if (FAILED(SHGetFolderPathW(NULL, CSIDL_COMMON_APPDATA, NULL, 0, base))) return FALSE;
+    wnsprintfW(out, MAX_PATH, L"%s\\RRSL Launcher", base);
+    CreateDirectoryW(out, NULL);
+    StrCatBuffW(out, L"\\catalogue.json", MAX_PATH);
+    return TRUE;
+}
+
+static char *ReadSmallFile(const WCHAR *path)
+{
+    char *buf = NULL;
+    HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE) return NULL;
+    DWORD size = GetFileSize(h, NULL), rd = 0;
+    if (size != INVALID_FILE_SIZE && size < 2 * 1024 * 1024) {
+        buf = (char *)malloc(size + 1);
+        if (buf && ReadFile(h, buf, size, &rd, NULL)) buf[rd] = 0;
+        else { free(buf); buf = NULL; }
+    }
+    CloseHandle(h);
+    return buf;
+}
+
+/* Au démarrage : dernier catalogue téléchargé, sinon celui intégré à l'exe */
+static void LoadInitialCatalogue(void)
+{
+    WCHAR cache[MAX_PATH];
+    char *txt = CachePath(cache) ? ReadSmallFile(cache) : NULL;
+    if (txt && ParseCatalogue(txt, &g_pkgs, &g_pkgCount)) { g_catText = txt; return; }
+    free(txt);
+    if (ParseCatalogue(g_defaultCatalogue, &g_pkgs, &g_pkgCount)) g_catText = _strdup(g_defaultCatalogue);
+}
+
+static DWORD WINAPI CatalogueThread(LPVOID param)
+{
+    (void)param;
+    Pkg *tmp;
+    int n;
+    CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    char *txt = FetchText(CATALOGUE_URL);
+    if (txt && ParseCatalogue(txt, &tmp, &n)) {
+        FreePkgs(tmp, n);
+        WCHAR cache[MAX_PATH];
+        if (CachePath(cache)) WriteFileAll(cache, (const BYTE *)txt, (DWORD)strlen(txt));
+        if (!PostMessageW(g_hMain, WM_CATALOGUE, 0, (LPARAM)txt)) free(txt);
+    } else {
+        free(txt);
+    }
+    CoUninitialize();
+    return 0;
+}
+
+static void ApplyCatalogue(char *txt)
+{
+    Pkg *np;
+    int n;
+    BOOL keep[MAX_PKGS];
+    WCHAR st[128];
+
+    if (g_catText && !strcmp(g_catText, txt)) { free(txt); return; }     /* rien de nouveau */
+    if (!ParseCatalogue(txt, &np, &n)) { free(txt); return; }
+    for (int i = 0; i < n; i++) {
+        keep[i] = FALSE;
+        for (int k = 0; k < g_pkgCount; k++)
+            if (ListView_GetCheckState(g_hPkgs, k) && !lstrcmpiW(g_pkgs[k].name, np[i].name)) keep[i] = TRUE;
+    }
+    FreePkgs(g_pkgs, g_pkgCount);
+    g_pkgs = np;
+    g_pkgCount = n;
+    free(g_catText);
+    g_catText = txt;
+
+    FillPkgList();
+    BuildPkgImages();
+    for (int i = 0; i < n; i++) ListView_SetCheckState(g_hPkgs, i, keep[i]);
+    RefreshAll();
+    Layout();
+    wnsprintfW(st, 128, L"Catalogue des logiciels mis à jour (%d logiciels)", n);
+    SetStatus(st);
+}
+
+static void StartCatalogueCheck(void)
+{
+    HANDLE h = CreateThread(NULL, 0, CatalogueThread, NULL, 0, NULL);
+    if (h) CloseHandle(h);
 }
 
 static void TryApplyUpdate(BOOL force)
@@ -2447,9 +2937,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         g_progPos = 0;
         g_progMax = 0;
         RefreshAll();   /* les logiciels désinstallés disparaissent de la liste */
+        if (g_catPending) { char *c = g_catPending; g_catPending = NULL; ApplyCatalogue(c); }
         TryApplyUpdate(TRUE);
         return 0;
     }
+
+    case WM_CATALOGUE:
+        if (g_busy) { free(g_catPending); g_catPending = (char *)lp; }
+        else ApplyCatalogue((char *)lp);
+        return 0;
 
     case WM_UPDATE_READY: {
         WCHAR *v = (WCHAR *)lp;
@@ -2498,6 +2994,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR cmdLine, int show)
     if (g_dpi < 96) g_dpi = 96;
 
     g_appIcon = (HICON)LoadImageW(hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, S(44), S(44), 0);
+    LoadInitialCatalogue();
 
     WNDCLASSEXW wc;
     ZeroMemory(&wc, sizeof(wc));
@@ -2535,6 +3032,8 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR cmdLine, int show)
 
     ShowWindow(hwnd, show);
     UpdateWindow(hwnd);
+
+    StartCatalogueCheck();
 
     {   /* nettoyage d'une ancienne version, puis recherche d'une mise à jour */
         HANDLE h = CreateThread(NULL, 0, CleanupOldThread, NULL, 0, NULL);

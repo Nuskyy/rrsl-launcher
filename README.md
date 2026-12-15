@@ -8,6 +8,11 @@ Launcher Windows (exécutable administrateur) pour préparer un poste en un clic
    ESET NOD32, Adobe Creative Cloud, Okular, OpenVPN GUI, OpenVPN Connect, NAPS2, ImageGlass.
 3. **Windows Update** lancé en parallèle, au premier plan.
 
+## Catalogue des logiciels
+
+La liste des logiciels à installer est dans [`catalogue.json`](catalogue.json). Le launcher la relit à chaque
+démarrage : ajouter ou modifier un logiciel ne demande pas de nouvel exe. Mode d'emploi : [CATALOGUE.md](CATALOGUE.md).
+
 ## Mise à jour automatique
 
 Au démarrage, le launcher consulte la dernière release de ce dépôt. Si son numéro est plus élevé
