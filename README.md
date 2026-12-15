@@ -16,7 +16,11 @@ que celui du launcher, il télécharge l'exe joint, se remplace et redémarre.
 
 ## Publier une nouvelle version
 
-Pousser un tag de version : GitHub Actions compile l'exe et publie la release.
+Sur GitHub : **Releases → Draft a new release**, créer un tag `v1.2.0` (plus élevé que la version actuelle)
+et cliquer sur **Publish release** (sans joindre de fichier). GitHub Actions compile l'exe et l'ajoute
+à la release en quelques minutes.
+
+Ou en ligne de commande :
 
 ```bash
 git tag v1.2.0

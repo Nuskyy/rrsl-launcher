@@ -43,5 +43,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "dist/RRSL Launcher.exe" \
-            --title "RRSL Launcher $GITHUB_REF_NAME" --generate-notes
+          # La release peut déjà exister (créée depuis l'interface GitHub) : on y met alors l'exe compilé ici.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "dist/RRSL Launcher.exe" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/RRSL Launcher.exe" \
+              --title "RRSL Launcher $GITHUB_REF_NAME" --generate-notes
+          fi
