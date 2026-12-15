@@ -35,6 +35,7 @@
 #define IDC_GO         105
 #define IDC_PROGRESS   106
 #define IDC_WU         109
+#define IDC_CHECKUPD   110
 
 #define WM_STATUS     (WM_APP + 1)   /* lParam = WCHAR* à libérer             */
 #define WM_PKG_STATE  (WM_APP + 2)   /* wParam = index paquet, lParam = état   */
@@ -567,7 +568,8 @@ typedef struct {
 
 static HINSTANCE g_hInst;
 static HWND  g_hMain;
-static HWND  g_hApps, g_hSearch, g_hRefresh;
+static HWND  g_hApps, g_hSearch, g_hRefresh, g_hCheckUpd;
+static BOOL  g_checking = FALSE;
 static HWND  g_hPkgs, g_hGo;
 static HWND  g_hWU;
 static WCHAR g_status[256];
@@ -834,6 +836,7 @@ static void UpdateLabels(void)
     SetWindowTextW(g_hGo, g_busy ? L"En cours…" : L"GO");
     EnableWindow(g_hGo, !g_busy);
     EnableWindow(g_hRefresh, !g_busy);
+    EnableWindow(g_hCheckUpd, !g_busy && !g_checking);
     EnableWindow(g_hApps, !g_busy);
     EnableWindow(g_hPkgs, !g_busy);
     EnableWindow(g_hWU, !g_busy);
@@ -1721,43 +1724,53 @@ static BOOL SwapExecutable(BOOL restart)
     return TRUE;
 }
 
-static DWORD WINAPI UpdateThread(LPVOID param)
+/* Cherche une version plus récente de l'exe sur GitHub et la télécharge.
+   0 : déjà à jour ; 1 : nouvelle version prête (g_updPath) ; -1 : aucune version lisible ; -2 : téléchargement raté */
+static int FetchExeUpdate(WCHAR *tagOut, int tagCch)
 {
-    (void)param;
     char *txt, tag[64], url[1024];
     WCHAR wtag[64], wurl[1024], self[MAX_PATH], dst[MAX_PATH];
 
-    CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    tagOut[0] = 0;
     txt = FetchText(L"https://api.github.com/repos/" UPDATE_REPO L"/releases/latest");
-    if (!txt) goto out;
+    if (!txt) return -1;
     if (!JsonStr(txt, NULL, "tag_name", tag, sizeof(tag)) || !GithubAsset(txt, ".exe", url, sizeof(url))) {
         free(txt);
-        goto out;
+        return -1;
     }
     free(txt);
     MultiByteToWideChar(CP_UTF8, 0, tag, -1, wtag, 64);
-    if (CompareVersionW(wtag, APP_VERSION) <= 0) goto out;      /* déjà à jour */
+    lstrcpynW(tagOut, wtag, tagCch);
+    if (CompareVersionW(wtag, APP_VERSION) <= 0) return 0;          /* déjà à jour */
+    if (g_updPath[0] && !lstrcmpW(g_updVersion, wtag)) return 1;   /* déjà téléchargée */
 
     MultiByteToWideChar(CP_UTF8, 0, url, -1, wurl, 1024);
     SelfPath(self, NULL);
-    wnsprintfW(dst, MAX_PATH, L"%s.update", self);              /* même dossier : remplacement instantané */
+    wnsprintfW(dst, MAX_PATH, L"%s.update", self);                  /* même dossier : remplacement instantané */
     if (!Download(wurl, dst) || !FileStartsWithMZ(dst)) {
         DeleteFileW(dst);
-        goto out;
+        return -2;
     }
     {
         WIN32_FILE_ATTRIBUTE_DATA fa;
         if (!GetFileAttributesExW(dst, GetFileExInfoStandard, &fa) || (fa.nFileSizeHigh == 0 && fa.nFileSizeLow < 50 * 1024)) {
             DeleteFileW(dst);
-            goto out;
+            return -2;
         }
     }
     lstrcpynW(g_updPath, dst, MAX_PATH);
-    {
-        WCHAR *v = _wcsdup(wtag);
+    return 1;
+}
+
+static DWORD WINAPI UpdateThread(LPVOID param)
+{
+    (void)param;
+    WCHAR tag[64];
+    CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    if (FetchExeUpdate(tag, 64) == 1) {
+        WCHAR *v = _wcsdup(tag);
         if (v && !PostMessageW(g_hMain, WM_UPDATE_READY, 0, (LPARAM)v)) free(v);
     }
-out:
     CoUninitialize();
     return 0;
 }
@@ -2376,7 +2389,25 @@ static void DrawButton(const DRAWITEMSTRUCT *d)
     FillRect(mem, &r, br);
     DeleteObject(br);
 
-    if (go) {
+    if (d->hwndItem == g_hCheckUpd) {
+        RECT wr, cr;
+        GetWindowRect(d->hwndItem, &wr);
+        MapWindowPoints(NULL, g_hMain, (POINT *)&wr, 2);
+        GetClientRect(g_hMain, &cr);
+        int cx = (wr.left + wr.right) / 2, W = cr.right > 0 ? cr.right : 1;
+        bg = RGB(GetRValue(COL_HEAD1) + (GetRValue(COL_HEAD2) - GetRValue(COL_HEAD1)) * cx / W,
+                 GetGValue(COL_HEAD1) + (GetGValue(COL_HEAD2) - GetGValue(COL_HEAD1)) * cx / W,
+                 GetBValue(COL_HEAD1) + (GetBValue(COL_HEAD2) - GetBValue(COL_HEAD1)) * cx / W);
+        br = CreateSolidBrush(bg);
+        FillRect(mem, &r, br);
+        DeleteObject(br);
+        int a = dis ? 20 : down ? 90 : hover ? 64 : 38;
+        fill = RGB(GetRValue(bg) + (255 - GetRValue(bg)) * a / 255,
+                   GetGValue(bg) + (255 - GetGValue(bg)) * a / 255,
+                   GetBValue(bg) + (255 - GetBValue(bg)) * a / 255);
+        text = dis ? RGB(191, 219, 254) : RGB(255, 255, 255);
+        glyph = L"\\uE895";
+    } else if (go) {
         fill = dis ? RGB(148, 163, 184) : down ? RGB(20, 83, 45) : hover ? RGB(21, 128, 61) : RGB(22, 163, 74);
         text = RGB(255, 255, 255);
         glyph = g_busy ? L"\uE916" : L"\uE768";
@@ -2692,6 +2723,16 @@ static void Layout(void)
     }
 
     MoveWindow(g_hGo, g_rcRight.left, goTop, g_rcRight.right - g_rcRight.left, goH, TRUE);
+
+    /* bouton « Vérifier les mises à jour » dans le bandeau, à gauche de la pastille administrateur */
+    {
+        HDC dc = GetDC(g_hMain);
+        int aw = TextW(dc, g_fSmall, L"Mode administrateur") + S(36);
+        ReleaseDC(g_hMain, dc);
+        int bw = S(236), bx = rc.right - S(18) - aw - S(14) - bw;
+        if (bx < S(420)) bx = S(420);
+        MoveWindow(g_hCheckUpd, bx, S(14), bw, S(30), TRUE);
+    }
     InvalidateRect(g_hMain, NULL, FALSE);
 }
 
@@ -2749,6 +2790,7 @@ static void CreateUi(void)
     g_hSearch = Ctl(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, 0, IDC_SEARCH);
     SendMessageW(g_hSearch, EM_SETCUEBANNER, TRUE, (LPARAM)L"Rechercher un logiciel ou un éditeur…");
     g_hRefresh = MkButton(L"Actualiser", IDC_REFRESH);
+    g_hCheckUpd = MkButton(L"Vérifier les mises à jour", IDC_CHECKUPD);
 
     g_hApps = Ctl(WC_LISTVIEWW, L"", WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS, 0, IDC_LIST_APPS);
     ListView_SetExtendedListViewStyle(g_hApps, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER |
@@ -2844,15 +2886,15 @@ static DWORD WINAPI CatalogueThread(LPVOID param)
     return 0;
 }
 
-static void ApplyCatalogue(char *txt)
+static BOOL ApplyCatalogue(char *txt)
 {
     Pkg *np;
     int n;
     BOOL keep[MAX_PKGS];
     WCHAR st[128];
 
-    if (g_catText && !strcmp(g_catText, txt)) { free(txt); return; }     /* rien de nouveau */
-    if (!ParseCatalogue(txt, &np, &n)) { free(txt); return; }
+    if (g_catText && !strcmp(g_catText, txt)) { free(txt); return FALSE; }     /* rien de nouveau */
+    if (!ParseCatalogue(txt, &np, &n)) { free(txt); return FALSE; }
     for (int i = 0; i < n; i++) {
         keep[i] = FALSE;
         for (int k = 0; k < g_pkgCount; k++)
@@ -2872,6 +2914,7 @@ static void ApplyCatalogue(char *txt)
     wnsprintfW(st, 128, L"Catalogue des logiciels mis à jour (%d logiciels)", n);
     SetStatus(st);
     StartIconDownload();
+    return TRUE;
 }
 
 /* ---- logos des logiciels à installer ---- */
@@ -2952,10 +2995,137 @@ static void StartIconDownload(void)
     else { for (int i = 0; i < job->n; i++) free(job->urls[i]); free(job); }
 }
 
+/* ---- bouton « Vérifier les mises à jour » ---- */
+
+#define WM_CHECK_DONE (WM_APP + 9)
+
+typedef struct {
+    char *catText;     /* catalogue lu (NULL si illisible) */
+    int   exe;         /* résultat de FetchExeUpdate, ou 9 : non vérifié (version ASMI) */
+    WCHAR tag[64];
+} CheckResult;
+
+static DWORD WINAPI ManualCheckThread(LPVOID param)
+{
+    (void)param;
+    CheckResult *r = (CheckResult *)calloc(1, sizeof(CheckResult));
+    Pkg *tmp;
+    int n;
+    if (!r) { PostMessageW(g_hMain, WM_CHECK_DONE, 0, 0); return 0; }
+    CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    r->catText = FetchText(CATALOGUE_URL);
+    if (r->catText && ParseCatalogue(r->catText, &tmp, &n)) {
+        WCHAR cache[MAX_PATH];
+        FreePkgs(tmp, n);
+        if (CachePath(cache)) WriteFileAll(cache, (const BYTE *)r->catText, (DWORD)strlen(r->catText));
+    } else {
+        free(r->catText);
+        r->catText = NULL;
+    }
+#ifdef NO_AUTO_UPDATE
+    r->exe = 9;
+#else
+    r->exe = FetchExeUpdate(r->tag, 64);
+#endif
+    CoUninitialize();
+    if (!PostMessageW(g_hMain, WM_CHECK_DONE, 0, (LPARAM)r)) { free(r->catText); free(r); }
+    return 0;
+}
+
+static void StartManualCheck(void)
+{
+    if (g_checking || g_busy) return;
+    g_checking = TRUE;
+    SetWindowTextW(g_hCheckUpd, L"Vérification…");
+    UpdateLabels();
+    SetStatus(L"Vérification des mises à jour sur GitHub…");
+    HANDLE h = CreateThread(NULL, 0, ManualCheckThread, NULL, 0, NULL);
+    if (h) CloseHandle(h);
+    else { g_checking = FALSE; SetWindowTextW(g_hCheckUpd, L"Vérifier les mises à jour"); UpdateLabels(); }
+}
+
+static void SwapAndRestartNow(void);
+
+static void OnCheckDone(CheckResult *r)
+{
+    WCHAR msg[1024] = L"", line[256];
+    BOOL catChanged = FALSE, catOk = FALSE;
+
+    g_checking = FALSE;
+    SetWindowTextW(g_hCheckUpd, L"Vérifier les mises à jour");
+    UpdateLabels();
+    if (!r) { SetStatus(L"Vérification impossible"); return; }
+
+    if (r->catText) {
+        char *c = r->catText;
+        catOk = TRUE;
+        r->catText = NULL;
+        catChanged = g_busy ? FALSE : ApplyCatalogue(c);
+        if (g_busy) { free(g_catPending); g_catPending = c; }
+        wnsprintfW(line, 256, catChanged ? L"Liste des logiciels : mise à jour (%d logiciels).\n\n"
+                                         : L"Liste des logiciels : à jour (%d logiciels).\n\n", g_pkgCount);
+    } else {
+        lstrcpynW(line, L"Liste des logiciels : GitHub injoignable, la liste actuelle est conservée.\n\n", 256);
+    }
+    StrCatBuffW(msg, line, 1024);
+
+    switch (r->exe) {
+    case 9:
+        wnsprintfW(line, 256, L"Launcher : version %s (version interne, l'exe ne se met pas à jour depuis GitHub).",
+                   APP_VERSION);
+        break;
+    case 0:
+        wnsprintfW(line, 256, L"Launcher : à jour (version %s).", APP_VERSION);
+        break;
+    case 1:
+        wnsprintfW(line, 256, L"Launcher : nouvelle version %s disponible (vous avez la %s).", r->tag, APP_VERSION);
+        break;
+    case -2:
+        wnsprintfW(line, 256, L"Launcher : la version %s existe mais son téléchargement a échoué.", r->tag);
+        break;
+    default:
+        lstrcpynW(line, catOk ? L"Launcher : aucune version publiée sur GitHub pour l'instant (version actuelle conservée)."
+                              : L"Launcher : GitHub injoignable.", 256);
+        break;
+    }
+    StrCatBuffW(msg, line, 1024);
+
+    if (r->exe == 1) {
+        lstrcpynW(g_updVersion, r->tag, 32);
+        g_updPending = TRUE;
+        StrCatBuffW(msg, g_busy ? L"\n\nElle sera installée à la fin de l'opération en cours."
+                                : L"\n\nInstaller maintenant ? Le launcher va redémarrer.", 1024);
+        if (!g_busy && MessageBoxW(g_hMain, msg, L"Mises à jour", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+            free(r);
+            SwapAndRestartNow();
+            return;
+        }
+        if (!g_busy) SetStatus(L"Nouvelle version téléchargée : elle s'installera à la fermeture du launcher");
+    } else {
+        MessageBoxW(g_hMain, msg, L"Mises à jour", MB_ICONINFORMATION);
+        if (!catChanged) SetStatus(L"Vérification terminée");
+    }
+    free(r);
+}
+
 static void StartCatalogueCheck(void)
 {
     HANDLE h = CreateThread(NULL, 0, CatalogueThread, NULL, 0, NULL);
     if (h) CloseHandle(h);
+}
+
+static void SwapAndRestartNow(void)
+{
+    WCHAR st[200];
+    wnsprintfW(st, 200, L"Mise à jour vers la version %s…", g_updVersion);
+    SetStatus(st);
+    UpdateWindow(g_hMain);
+    if (SwapExecutable(TRUE)) {
+        g_updPending = FALSE;
+        DestroyWindow(g_hMain);
+    } else {
+        SetStatus(L"Mise à jour impossible : le fichier du launcher n'a pas pu être remplacé");
+    }
 }
 
 static void TryApplyUpdate(BOOL force)
@@ -3036,6 +3206,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_COMMAND:
         switch (LOWORD(wp)) {
         case IDC_REFRESH: if (!g_busy) RefreshAll(); break;
+        case IDC_CHECKUPD: StartManualCheck(); break;
         case IDC_GO:      DoGo(); break;
         case IDC_SEARCH:
             if (HIWORD(wp) == EN_CHANGE) PopulateApps();
@@ -3119,6 +3290,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         TryApplyUpdate(TRUE);
         return 0;
     }
+
+    case WM_CHECK_DONE:
+        OnCheckDone((CheckResult *)lp);
+        return 0;
 
     case WM_ICONS:
         BuildPkgImages();
