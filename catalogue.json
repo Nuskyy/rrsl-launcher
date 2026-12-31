@@ -285,6 +285,19 @@
       "badge": "Ad",
       "couleur": "#EF443B",
       "icone": "https://www.google.com/s2/favicons?sz=128&domain=anydesk.com"
+    },
+    {
+      "nom": "Dropbox",
+      "detection": "Dropbox",
+      "source": "direct",
+      "url": "https://www.dropbox.com/download?full=1&plat=win",
+      "type": "exe",
+      "arguments": "/NOLAUNCH",
+      "attendre_les_processus_lances": false,
+      "winget": "Dropbox.Dropbox",
+      "badge": "Db",
+      "couleur": "#0061FF",
+      "icone": "https://www.google.com/s2/favicons?sz=128&domain=dropbox.com"
     }
   ]
 }
