@@ -3,6 +3,7 @@
   "logiciels": [
     {
       "nom": "Mozilla Firefox",
+      "categorie": "Navigateurs",
       "detection": "Mozilla Firefox",
       "source": "direct",
       "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=fr",
@@ -16,6 +17,7 @@
     },
     {
       "nom": "Google Chrome",
+      "categorie": "Navigateurs",
       "detection": "Google Chrome",
       "source": "direct",
       "url": "https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi",
@@ -27,6 +29,7 @@
     },
     {
       "nom": "Vivaldi",
+      "categorie": "Navigateurs",
       "detection": "Vivaldi",
       "source": "page",
       "page": "https://vivaldi.com/download/",
@@ -42,6 +45,7 @@
     },
     {
       "nom": "Brave",
+      "categorie": "Navigateurs",
       "detection": "Brave",
       "source": "direct",
       "url": "https://brave-browser-downloads.s3.brave.com/latest/brave_installer-x64.exe",
@@ -54,6 +58,7 @@
     },
     {
       "nom": "DuckDuckGo",
+      "categorie": "Navigateurs",
       "detection": "DuckDuckGo",
       "source": "direct",
       "url": "https://staticcdn.duckduckgo.com/windows-desktop-browser/help-pages/DuckDuckGo.msixbundle",
@@ -65,6 +70,7 @@
     },
     {
       "nom": "VLC media player",
+      "categorie": "Multimédia & création",
       "detection": "VLC media player",
       "source": "vlc",
       "url": "https://download.videolan.org/pub/videolan/vlc/3.0.23/win64/vlc-3.0.23-win64.exe",
@@ -77,6 +83,7 @@
     },
     {
       "nom": "7-Zip",
+      "categorie": "Sécurité & système",
       "detection": "7-Zip",
       "source": "github",
       "depot": "ip7z/7zip",
@@ -91,6 +98,7 @@
     },
     {
       "nom": "Adobe Acrobat Reader",
+      "categorie": "Bureautique & PDF",
       "detection": "Adobe Acrobat",
       "source": "acrobat",
       "type": "exe",
@@ -102,6 +110,7 @@
     },
     {
       "nom": "LibreOffice",
+      "categorie": "Bureautique & PDF",
       "detection": "LibreOffice",
       "source": "libreoffice",
       "type": "msi",
@@ -112,6 +121,7 @@
     },
     {
       "nom": "Mozilla Thunderbird",
+      "categorie": "Communication",
       "detection": "Mozilla Thunderbird",
       "source": "direct",
       "url": "https://download.mozilla.org/?product=thunderbird-latest-ssl&os=win64&lang=fr",
@@ -124,6 +134,7 @@
     },
     {
       "nom": "ESET NOD32 Antivirus",
+      "categorie": "Sécurité & système",
       "detection": "ESET",
       "source": "direct",
       "url": "https://download.eset.com/com/eset/apps/home/eav/windows/latest/eav_nt64.exe",
@@ -136,6 +147,7 @@
     },
     {
       "nom": "Adobe Creative Cloud",
+      "categorie": "Multimédia & création",
       "detection": "Adobe Creative Cloud",
       "source": "page",
       "page": "https://helpx.adobe.com/download-install/apps/download-install-apps/creative-cloud-apps/download-creative-cloud-desktop-app-using-direct-links.html",
@@ -154,6 +166,7 @@
     },
     {
       "nom": "Okular",
+      "categorie": "Bureautique & PDF",
       "detection": "Okular",
       "source": "okular",
       "type": "exe",
@@ -165,6 +178,7 @@
     },
     {
       "nom": "OpenVPN GUI",
+      "categorie": "Cloud & réseau",
       "detection": "OpenVPN 2",
       "source": "openvpn",
       "type": "msi",
@@ -175,6 +189,7 @@
     },
     {
       "nom": "OpenVPN Connect",
+      "categorie": "Cloud & réseau",
       "detection": "OpenVPN Connect",
       "source": "direct",
       "url": "https://openvpn.net/downloads/openvpn-connect-v3-windows.msi",
@@ -186,6 +201,7 @@
     },
     {
       "nom": "NAPS2",
+      "categorie": "Bureautique & PDF",
       "detection": "NAPS2",
       "source": "github",
       "depot": "cyanfish/naps2",
@@ -198,6 +214,7 @@
     },
     {
       "nom": "ImageGlass",
+      "categorie": "Multimédia & création",
       "detection": "ImageGlass",
       "source": "github",
       "depot": "d2phap/ImageGlass",
@@ -210,6 +227,7 @@
     },
     {
       "nom": "Steam",
+      "categorie": "Jeux",
       "detection": "Steam",
       "source": "direct",
       "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
@@ -223,6 +241,7 @@
     },
     {
       "nom": "Notepad++",
+      "categorie": "Bureautique & PDF",
       "detection": "Notepad++",
       "source": "github",
       "depot": "notepad-plus-plus/notepad-plus-plus",
@@ -236,6 +255,7 @@
     },
     {
       "nom": "Zoom Workplace",
+      "categorie": "Communication",
       "detection": "Zoom",
       "source": "direct",
       "url": "https://zoom.us/client/latest/ZoomInstallerFull.msi?archType=x64",
@@ -247,6 +267,7 @@
     },
     {
       "nom": "TreeSize Free",
+      "categorie": "Sécurité & système",
       "detection": "TreeSize Free",
       "source": "direct",
       "url": "https://www.jam-software.com/treesize_free/TreeSizeFreeSetup.exe",
@@ -259,6 +280,7 @@
     },
     {
       "nom": "HWiNFO",
+      "categorie": "Sécurité & système",
       "detection": "HWiNFO",
       "source": "page",
       "page": "https://www.hwinfo.com/download/",
@@ -275,6 +297,7 @@
     },
     {
       "nom": "AnyDesk",
+      "categorie": "Sécurité & système",
       "detection": "AnyDesk",
       "source": "direct",
       "url": "https://download.anydesk.com/AnyDesk.exe",
@@ -288,6 +311,7 @@
     },
     {
       "nom": "Dropbox",
+      "categorie": "Cloud & réseau",
       "detection": "Dropbox",
       "source": "direct",
       "url": "https://www.dropbox.com/download?full=1&plat=win",

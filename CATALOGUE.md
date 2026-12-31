@@ -27,6 +27,7 @@ valide qu'il a reçue.
 |---|---|
 | `nom` | Nom affiché (obligatoire). |
 | `detection` | Texte cherché dans les logiciels installés pour afficher « Déjà installé » (par défaut : `nom`). |
+| `categorie` | Groupe sous lequel le logiciel apparaît dans la liste (en-tête repliable), ex. `Navigateurs`. Par défaut `Autres`. Les catégories s'affichent dans l'ordre où elles apparaissent dans ce fichier. |
 | `source` | Comment trouver l'installeur, voir ci-dessous (obligatoire). |
 | `url` | Lien de téléchargement (`https://` obligatoire). Pour les autres sources : lien de secours. |
 | `type` | `exe`, `msi`, `zip` ou `msix` (paquet Microsoft Store `.msix` / `.msixbundle`, installé pour tous les utilisateurs du poste : il apparaît à leur prochaine ouverture de session). |

@@ -103,6 +103,7 @@ typedef struct {
     BOOL     installed;
     WCHAR    err[160];
     WCHAR    info[200];     /* fichier installé, pour le récapitulatif */
+    WCHAR    category[64];  /* catégorie affichée (groupe de la liste)    */
 } Pkg;
 
 static Pkg  *g_pkgs;
@@ -117,6 +118,7 @@ static const char g_defaultCatalogue[] =
     "  \"logiciels\": [\n"
     "    {\n"
     "      \"nom\": \"Mozilla Firefox\",\n"
+    "      \"categorie\": \"Navigateurs\",\n"
     "      \"detection\": \"Mozilla Firefox\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=fr\",\n"
@@ -130,6 +132,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Google Chrome\",\n"
+    "      \"categorie\": \"Navigateurs\",\n"
     "      \"detection\": \"Google Chrome\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi\",\n"
@@ -141,6 +144,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Vivaldi\",\n"
+    "      \"categorie\": \"Navigateurs\",\n"
     "      \"detection\": \"Vivaldi\",\n"
     "      \"source\": \"page\",\n"
     "      \"page\": \"https://vivaldi.com/download/\",\n"
@@ -156,6 +160,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Brave\",\n"
+    "      \"categorie\": \"Navigateurs\",\n"
     "      \"detection\": \"Brave\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://brave-browser-downloads.s3.brave.com/latest/brave_installer-x64.exe\",\n"
@@ -168,6 +173,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"DuckDuckGo\",\n"
+    "      \"categorie\": \"Navigateurs\",\n"
     "      \"detection\": \"DuckDuckGo\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://staticcdn.duckduckgo.com/windows-desktop-browser/help-pages/DuckDuckGo.msixbundle\",\n"
@@ -179,6 +185,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"VLC media player\",\n"
+    "      \"categorie\": \"Multimédia & création\",\n"
     "      \"detection\": \"VLC media player\",\n"
     "      \"source\": \"vlc\",\n"
     "      \"url\": \"https://download.videolan.org/pub/videolan/vlc/3.0.23/win64/vlc-3.0.23-win64.exe\",\n"
@@ -191,6 +198,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"7-Zip\",\n"
+    "      \"categorie\": \"Sécurité & système\",\n"
     "      \"detection\": \"7-Zip\",\n"
     "      \"source\": \"github\",\n"
     "      \"depot\": \"ip7z/7zip\",\n"
@@ -205,6 +213,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Adobe Acrobat Reader\",\n"
+    "      \"categorie\": \"Bureautique & PDF\",\n"
     "      \"detection\": \"Adobe Acrobat\",\n"
     "      \"source\": \"acrobat\",\n"
     "      \"type\": \"exe\",\n"
@@ -216,6 +225,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"LibreOffice\",\n"
+    "      \"categorie\": \"Bureautique & PDF\",\n"
     "      \"detection\": \"LibreOffice\",\n"
     "      \"source\": \"libreoffice\",\n"
     "      \"type\": \"msi\",\n"
@@ -226,6 +236,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Mozilla Thunderbird\",\n"
+    "      \"categorie\": \"Communication\",\n"
     "      \"detection\": \"Mozilla Thunderbird\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://download.mozilla.org/?product=thunderbird-latest-ssl&os=win64&lang=fr\",\n"
@@ -238,6 +249,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"ESET NOD32 Antivirus\",\n"
+    "      \"categorie\": \"Sécurité & système\",\n"
     "      \"detection\": \"ESET\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://download.eset.com/com/eset/apps/home/eav/windows/latest/eav_nt64.exe\",\n"
@@ -250,6 +262,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Adobe Creative Cloud\",\n"
+    "      \"categorie\": \"Multimédia & création\",\n"
     "      \"detection\": \"Adobe Creative Cloud\",\n"
     "      \"source\": \"page\",\n"
     "      \"page\": \"https://helpx.adobe.com/download-install/apps/download-install-apps/creative-cloud-apps/download-creative-cloud-desktop-app-using-direct-links.html\",\n"
@@ -268,6 +281,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Okular\",\n"
+    "      \"categorie\": \"Bureautique & PDF\",\n"
     "      \"detection\": \"Okular\",\n"
     "      \"source\": \"okular\",\n"
     "      \"type\": \"exe\",\n"
@@ -279,6 +293,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"OpenVPN GUI\",\n"
+    "      \"categorie\": \"Cloud & réseau\",\n"
     "      \"detection\": \"OpenVPN 2\",\n"
     "      \"source\": \"openvpn\",\n"
     "      \"type\": \"msi\",\n"
@@ -289,6 +304,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"OpenVPN Connect\",\n"
+    "      \"categorie\": \"Cloud & réseau\",\n"
     "      \"detection\": \"OpenVPN Connect\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://openvpn.net/downloads/openvpn-connect-v3-windows.msi\",\n"
@@ -300,6 +316,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"NAPS2\",\n"
+    "      \"categorie\": \"Bureautique & PDF\",\n"
     "      \"detection\": \"NAPS2\",\n"
     "      \"source\": \"github\",\n"
     "      \"depot\": \"cyanfish/naps2\",\n"
@@ -312,6 +329,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"ImageGlass\",\n"
+    "      \"categorie\": \"Multimédia & création\",\n"
     "      \"detection\": \"ImageGlass\",\n"
     "      \"source\": \"github\",\n"
     "      \"depot\": \"d2phap/ImageGlass\",\n"
@@ -324,6 +342,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Steam\",\n"
+    "      \"categorie\": \"Jeux\",\n"
     "      \"detection\": \"Steam\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe\",\n"
@@ -337,6 +356,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Notepad++\",\n"
+    "      \"categorie\": \"Bureautique & PDF\",\n"
     "      \"detection\": \"Notepad++\",\n"
     "      \"source\": \"github\",\n"
     "      \"depot\": \"notepad-plus-plus/notepad-plus-plus\",\n"
@@ -350,6 +370,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Zoom Workplace\",\n"
+    "      \"categorie\": \"Communication\",\n"
     "      \"detection\": \"Zoom\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://zoom.us/client/latest/ZoomInstallerFull.msi?archType=x64\",\n"
@@ -361,6 +382,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"TreeSize Free\",\n"
+    "      \"categorie\": \"Sécurité & système\",\n"
     "      \"detection\": \"TreeSize Free\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://www.jam-software.com/treesize_free/TreeSizeFreeSetup.exe\",\n"
@@ -373,6 +395,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"HWiNFO\",\n"
+    "      \"categorie\": \"Sécurité & système\",\n"
     "      \"detection\": \"HWiNFO\",\n"
     "      \"source\": \"page\",\n"
     "      \"page\": \"https://www.hwinfo.com/download/\",\n"
@@ -389,6 +412,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"AnyDesk\",\n"
+    "      \"categorie\": \"Sécurité & système\",\n"
     "      \"detection\": \"AnyDesk\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://download.anydesk.com/AnyDesk.exe\",\n"
@@ -402,6 +426,7 @@ static const char g_defaultCatalogue[] =
     "    },\n"
     "    {\n"
     "      \"nom\": \"Dropbox\",\n"
+    "      \"categorie\": \"Cloud & réseau\",\n"
     "      \"detection\": \"Dropbox\",\n"
     "      \"source\": \"direct\",\n"
     "      \"url\": \"https://www.dropbox.com/download?full=1&plat=win\",\n"
@@ -548,7 +573,7 @@ static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
     char source[32] = "", type[16] = "exe", color[16] = "", badge[16] = "";
     char nom[256] = "", det[256] = "", url[2048] = "", args[1024] = "", winget[128] = "";
     char depot[128] = "", suffix[128] = "", page[2048] = "", lp[512] = "", lc[256] = "", lf[64] = "";
-    char exe[128] = "", icone[1024] = "";
+    char exe[128] = "", icone[1024] = "", categorie[64] = "";
     BOOL waitKids = TRUE, ublock = FALSE;
 
     *ok = FALSE;
@@ -574,6 +599,7 @@ static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
             TAKE("fichier_finit_par", suffix); TAKE("page", page); TAKE("lien_commence_par", lp);
             TAKE("lien_contient", lc); TAKE("lien_finit_par", lf); TAKE("executable_du_zip", exe);
             TAKE("badge", badge); TAKE("couleur", color); TAKE("icone", icone);
+            TAKE("categorie", categorie);
 #undef TAKE
         } else if (!strncmp(j->p, "true", 4) || !strncmp(j->p, "false", 5)) {
             BOOL b = *j->p == 't';
@@ -619,6 +645,7 @@ static BOOL ParsePkgObject(JP *j, Pkg *p, BOOL *ok)
     p->page = page[0] ? WDupUtf8(page) : NULL;
     p->exeInZip = exe[0] ? WDupUtf8(exe) : NULL;
     p->iconUrl = IsHttps(icone) ? WDupUtf8(icone) : NULL;
+    MultiByteToWideChar(CP_UTF8, 0, categorie[0] ? categorie : "Autres", -1, p->category, 64);
     p->ghSuffix = suffix[0] ? _strdup(suffix) : NULL;
     p->pagePrefix = lp[0] ? _strdup(lp) : NULL;
     p->pageContains = lc[0] ? _strdup(lc) : NULL;
@@ -2550,13 +2577,42 @@ static void BuildPkgImages(void)
 /* Remplit la liste de droite à partir du catalogue */
 static void FillPkgList(void)
 {
+    WCHAR cats[MAX_PKGS][64];
+    int ncat = 0;
+
     ListView_DeleteAllItems(g_hPkgs);
+    ListView_RemoveAllGroups(g_hPkgs);
+    ListView_EnableGroupView(g_hPkgs, TRUE);
+
+    /* catégories, dans l'ordre de première apparition dans le catalogue */
     for (int i = 0; i < PKG_COUNT; i++) {
+        const WCHAR *c = g_pkgs[i].category[0] ? g_pkgs[i].category : L"Autres";
+        BOOL seen = FALSE;
+        for (int k = 0; k < ncat; k++) if (!lstrcmpiW(cats[k], c)) { seen = TRUE; break; }
+        if (!seen && ncat < MAX_PKGS) lstrcpynW(cats[ncat++], c, 64);
+    }
+    for (int k = 0; k < ncat; k++) {
+        LVGROUP grp;
+        ZeroMemory(&grp, sizeof(grp));
+        grp.cbSize = sizeof(grp);
+        grp.mask = LVGF_HEADER | LVGF_GROUPID | LVGF_STATE;
+        grp.pszHeader = cats[k];
+        grp.iGroupId = k;
+        grp.state = LVGS_COLLAPSIBLE;
+        grp.stateMask = LVGS_COLLAPSIBLE;
+        ListView_InsertGroup(g_hPkgs, -1, &grp);
+    }
+
+    for (int i = 0; i < PKG_COUNT; i++) {
+        const WCHAR *c = g_pkgs[i].category[0] ? g_pkgs[i].category : L"Autres";
+        int g = 0;
         LVITEMW it;
+        for (int k = 0; k < ncat; k++) if (!lstrcmpiW(cats[k], c)) { g = k; break; }
         ZeroMemory(&it, sizeof(it));
-        it.mask = LVIF_TEXT | LVIF_IMAGE;
+        it.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_GROUPID;
         it.iItem = i;
         it.iImage = i;
+        it.iGroupId = g;
         it.pszText = g_pkgs[i].name;
         ListView_InsertItem(g_hPkgs, &it);
     }
